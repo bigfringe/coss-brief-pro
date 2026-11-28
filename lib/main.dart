@@ -704,7 +704,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         const ListTile(enabled:false,title:Text('Online AI'),subtitle:Text('Not configured yet')),
       ]));
     if(!mounted || mode==null)return;
-    final offline = 'Hello everyone. I’ll run through the recorded briefing arrangements.\n\n'+source+'\n\nPlease ask about anything that is unclear before work starts.';
+    final offline = 'Hello everyone. I’ll run through the recorded briefing arrangements.\n\n$source\n\nPlease ask about anything that is unclear before work starts.';
     final shortBrief = original.join('\n');
     var usedOffline = mode=='offline' || mode=='short';
     final enhancement = () async {
