@@ -257,51 +257,46 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   }
   void populateExample() {
     notes.addAll(const <String,String>{
-      '0:0': "Anthony Horbury — historical training example",
-      '0:1': "S. Whiting — historical training example",
-      '0:2': "Not for live use — verify ES contact before work",
-      '1:1': "Not supplied — verify before operational use",
-      '1:2': "Not supplied — verify before operational use",
-      '1:0': "LEC2 — historical briefing example",
-      '1:3': "Tesco access — historical example, not verified for current use",
-      '1:4': "Rail lipping removal using a lipping machine and hand tools",
-      '1:6': "Historical example wording: ALL LINES AT SITE ARE BLOCKED UNDER SAFEGUARD",
-      '2:0': "Safeguarded worksite example — no live authority granted",
-      '3:0': "ES marker boards — historical example; limits not verified",
-      '4:0': "Tesco access — historical example, not verified for current use",
-      '4:1': "Tesco access — historical example, not verified for current use",
-      '5:1': "Wet and slippery underfoot; slips, trips and falls",
-      '5:5': "Welding flash — protect eyes and avoid exposure",
-      '6:0': "OLE treated as live in the example; actual status must be verified",
-      '6:1': "Nine-foot rule — applicability must be confirmed against current rules",
-      '7:9': "Hand tools",
-      '7:10': "Lipping machine",
+      '0:0': "Daniel Mercer — PTS 0000000 (example)",
+      '0:1': "Richard Ellis",
+      '0:2': "Use the ES contact listed on the approved work pack",
+      '1:0': "LEC2",
+      '1:3': "Designated access point identified in the work pack",
+      '1:4': "Visual rail and switch inspection; record defects and report findings",
+      '1:6': "All lines at site blocked under safeguard, subject to ES confirmation",
+      '2:0': "Safeguarded possession",
+      '3:0': "ES marker boards; confirm limits with ES before entering",
+      '4:0': "Designated access point",
+      '4:1': "Return via designated access point",
+      '4:2': "Use the agreed walking route",
+      '5:1': "Uneven ballast and wet walking surfaces",
+      '5:5': "Sharp edges and manual handling",
+      '6:0': "Treat overhead line equipment as live unless an authorised isolation is confirmed",
+      '7:9': "Inspection gauges and hand tools",
       '8:0': "High-visibility clothing",
       '8:1': "Safety footwear",
       '8:2': "Helmet",
       '8:3': "Gloves",
       '8:4': "Eye protection",
-      '8:5': "Hearing protection",
-      '9:0': "Wet conditions and slippery walking surfaces",
-      '10:0': "999 in a real emergency; do not call during this exercise",
-      '11:0': "Anthony Horbury — historical example; verify before work",
-      '11:1': "First aid kit in the COSS bag",
-      '12:0': "Mobile phone — verify ES and ECO contact details before work",
+      '9:0': "Wet conditions",
+      '10:0': "999 for emergency services; notify ES and follow site emergency plan",
+      '10:1': "Emergency access as identified in the work pack",
+      '11:0': "Michael Turner",
+      '11:1': "First aid kit in COSS bag",
+      '12:0': "Mobile phone; confirm contact details before work",
       '12:2': "Face-to-face briefing",
-      '12:3': "Stop work if safe communication cannot be maintained",
-      '13:0': "Reading exercise only",
+      '12:3': "Stop work if communication is lost",
       '13:1': "Invite questions from the team",
-      '13:2': "Check understanding before any real work",
-      '14:0': "NOT GRANTED — TRAINING ONLY",
-      '14:1': "No actual authority",
+      '13:2': "Confirm everyone understands the arrangements",
+      '14:0': "Await COSS permission following confirmation of protection",
       '15:0': "Stop and report changed conditions",
-      '15:1': "Reassess the safe system of work",
-      '15:2': "Rebrief the team before restarting",
+      '15:1': "Reassess safe system of work",
+      '15:2': "Rebrief before restarting",
       '15:3': "Stop work if unsafe",
-      '16:1': "Check tools and plant are clear",
+      '16:1': "Check all tools and equipment are clear",
       '16:2': "Account for all personnel",
-      '17:2': "No actual handback",
-      '17:3': "Not signed — training only",
+      '17:2': "Confirm clearance with ES before handback",
+      '17:3': "Complete sign-off after clearance",
     });
     for(var i=0;i<headings.length;i++) {
       for(var j=0;j<options[i].length;j++) {
@@ -482,7 +477,6 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     return pendingSave;
   }
   Future<void> archiveBriefing() async {
-    if(widget.trainingExample) return;
     if(!loaded || resetting) return;
     try {
       await save();
@@ -496,11 +490,11 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       for(var i=0;i<diagramPaths.length;i++){
         final path=diagramPaths[i];
         paths.add(path==null?null:(await File(path).copy('${folder.path}/${id}_$i.jpg')).path);
-        ink.add(p.getString('diagram_ink_${i+1}') ?? (i==0?p.getString('diagram_ink'):null));
+        ink.add(widget.trainingExample ? null : (p.getString('diagram_ink_${i+1}') ?? (i==0?p.getString('diagram_ink'):null)));
       }
       final file=File('${folder.path}/$id.json');
       final temp=File('${file.path}.tmp');
-      await temp.writeAsString(jsonEncode({'date':DateTime.now().toIso8601String(),'startTime':startTime?.toIso8601String(),'notes':notes,'crossed':crossed.toList(),'diagramPaths':paths,'ink':ink}),flush:true);
+      await temp.writeAsString(jsonEncode({'example':widget.trainingExample,'date':DateTime.now().toIso8601String(),'startTime':startTime?.toIso8601String(),'notes':notes,'crossed':crossed.toList(),'diagramPaths':paths,'ink':ink}),flush:true);
       await temp.rename(file.path);
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Briefing saved on this device')));
     } catch(error) {
@@ -518,7 +512,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       content:SizedBox(width:500,child:files.isEmpty?const Text('No saved briefings yet'):ListView(shrinkWrap:true,children:files.map((file){
         final data=jsonDecode(file.readAsStringSync()) as Map<String,dynamic>;
         final values=data['notes'] as Map;
-        return ListTile(title:Text('${values['1:0']??'Briefing'}'),subtitle:Text('${data['date']}'),onTap:(){
+        return ListTile(title:Text(data['example']==true ? 'Example briefing' : '${values['1:0']??'Briefing'}'),subtitle:Text('${data['date']}'),onTap:(){
           Navigator.pop(ctx);
           showDialog<void>(context:context,builder:(detail)=>AlertDialog(title:const Text('Saved briefing — read only'),content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             for(var i=0;i<headings.length;i++) for(var j=0;j<options[i].length;j++) if(values[keyFor(i,j)]!=null && !(data['crossed'] as List).contains(keyFor(i,j))) Text('${options[i][j]}: ${values[keyFor(i,j)]}'),
@@ -838,12 +832,10 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       ]));
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar:AppBar(title:Text(widget.trainingExample?'TRAINING EXAMPLE':'COSS Brief Pro'),actions:[
-      if(!widget.trainingExample) ...[
-      resetButton(compact:true),
+    appBar:AppBar(title:Text(widget.trainingExample?'EXAMPLE BRIEFING':'COSS Brief Pro'),actions:[
+      if(!widget.trainingExample) resetButton(compact:true),
       IconButton(tooltip:'Saved Briefings',onPressed:loaded && !resetting?showSavedBriefings:null,icon:const Icon(Icons.folder_open)),
       IconButton(tooltip:'Save Briefing',onPressed:loaded && !resetting?archiveBriefing:null,icon:const Icon(Icons.save_outlined))
-      ]
     ]),
     body:!loaded?const Center(child:CircularProgressIndicator()):resetting?const Center(child:CircularProgressIndicator()):preview?buildPreview():buildEditor(),
     bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(12),
@@ -874,7 +866,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const Padding(padding:EdgeInsets.symmetric(vertical:8,horizontal:4),child:Text(
       'Draft briefing only — verify safety arrangements before work.',
       style:TextStyle(fontSize:12,color:Colors.amber))),
-    if(widget.trainingExample) const Text('TRAINING EXAMPLE — NOT FOR OPERATIONAL USE',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)) else FilledButton.icon(onPressed:openExampleBrief,icon:const Icon(Icons.school),label:const Text('LOAD EXAMPLE BRIEF')),
+    if(widget.trainingExample) const Text('EXAMPLE BRIEFING',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)) else FilledButton.icon(onPressed:openExampleBrief,icon:const Icon(Icons.school),label:const Text('LOAD EXAMPLE BRIEF')),
     ...List.generate(headings.length,(i)=>Card(child:ExpansionTile(
       controller:sectionControllers[i],
       onExpansionChanged:(expanded){
@@ -1014,8 +1006,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const SizedBox(height:8),
     const Text('Demonstration / draft only. Check all details against the approved briefing and current site arrangements. Not authority to work.',style:TextStyle(color:Colors.amber)),
     const SizedBox(height:12),
-    if(widget.trainingExample) const Text('TRAINING EXAMPLE — NOT FOR OPERATIONAL USE',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
-    if(!widget.trainingExample) FilledButton.icon(onPressed:archiveBriefing,icon:const Icon(Icons.save),label:const Text('SAVE BRIEFING')),
+    if(widget.trainingExample) const Text('EXAMPLE BRIEFING',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
+    FilledButton.icon(onPressed:archiveBriefing,icon:const Icon(Icons.save),label:const Text('SAVE BRIEFING')),
     const SizedBox(height:8),
     FilledButton.icon(onPressed:enhanceBriefing,style:FilledButton.styleFrom(backgroundColor:Colors.amber,foregroundColor:Colors.black),icon:const Icon(Icons.auto_awesome),label:const Text('GENERATE SMART BRIEFING')),
     const SizedBox(height:18),
