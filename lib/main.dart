@@ -231,6 +231,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       }
       controllers.clear();
       notes.clear();
+      shiftEvents.clear();
       crossed.clear();
       for(var i=0;i<options.length;i++){
         for(var j=0;j<options[i].length;j++){crossed.add(keyFor(i,j));}
@@ -367,6 +368,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   Future<void> archiveBriefing() async {
     if(widget.trainingExample) return;
     if(!loaded || resetting) return;
+    if(recordingEvent){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Stop and save the recording before archiving')));return;}
     try {
       await save();
       final dir=await getApplicationDocumentsDirectory();
@@ -381,9 +383,19 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         paths.add(path==null?null:(await File(path).copy('${folder.path}/${id}_$i.jpg')).path);
         ink.add(p.getString('diagram_ink_${i+1}') ?? (i==0?p.getString('diagram_ink'):null));
       }
+      final archivedEvents=<Map<String,String>>[];
+      for(var i=0;i<shiftEvents.length;i++){
+        final event=Map<String,String>.from(shiftEvents[i]);
+        final original=event['audioPath'];
+        if(original!=null && await File(original).exists()){
+          final destination='${folder.path}/${id}_event_${i+1}.m4a';
+          event['audioPath']=(await File(original).copy(destination)).path;
+        }
+        archivedEvents.add(event);
+      }
       final file=File('${folder.path}/$id.json');
       final temp=File('${file.path}.tmp');
-      await temp.writeAsString(jsonEncode({'date':DateTime.now().toIso8601String(),'notes':notes,'crossed':crossed.toList(),'diagramPaths':paths,'ink':ink,'shiftEvents':shiftEvents,'workStartedAt':workStartedAt?.toIso8601String(),'offSiteAt':offSiteAt?.toIso8601String()}),flush:true);
+      await temp.writeAsString(jsonEncode({'date':DateTime.now().toIso8601String(),'notes':notes,'crossed':crossed.toList(),'diagramPaths':paths,'ink':ink,'shiftEvents':archivedEvents,'workStartedAt':workStartedAt?.toIso8601String(),'offSiteAt':offSiteAt?.toIso8601String()}),flush:true);
       await temp.rename(file.path);
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Briefing saved on this device')));
     } catch(error) {
@@ -405,6 +417,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           Navigator.pop(ctx);
           showDialog<void>(context:context,builder:(detail)=>AlertDialog(title:const Text('Saved briefing — read only'),content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             for(var i=0;i<headings.length;i++) for(var j=0;j<options[i].length;j++) if(values[keyFor(i,j)]!=null && !(data['crossed'] as List).contains(keyFor(i,j))) Text('${options[i][j]}: ${values[keyFor(i,j)]}'),
+            for(final event in ((data['shiftEvents'] as List?)??[]) ) if(event is Map) Text('Voice event: ${event['timestamp']??''} — ${event['note']??''} (audio archived separately)'),
             for(final path in (data['diagramPaths'] as List).whereType<String>()) if(File(path).existsSync()) Image.file(File(path)),
           ])),actions:[TextButton(onPressed:()=>Navigator.pop(detail),child:const Text('Close'))]));
         });
