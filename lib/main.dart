@@ -709,7 +709,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
                   if(chosen.isEmpty){crossed.add(k);}else{crossed.remove(k);}
                 });
                 save();
-              })).toList())));
+              })).toList()))));
     }
     if(i==3 && j==0) {
       return const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text(
