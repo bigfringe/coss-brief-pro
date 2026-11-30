@@ -872,9 +872,10 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       for(var j=0;j<options[i].length;j++){
         final k=keyFor(i,j);
         final value=(notes[k]??'').trim();
-        if(crossed.contains(k)||value.isEmpty)continue;
+        final extra=(notes['extra:$k']??'').trim();
+        if(crossed.contains(k)||(value.isEmpty && extra.isEmpty))continue;
         // Preserve the exact saved value; only shorten surrounding wording.
-        active.add('${options[i][j]}: $value');
+        active.add('${options[i][j]}: ${value.isEmpty?'':value}${extra.isEmpty?'':' — $extra'}');
       }
       if(active.isEmpty)return const SizedBox.shrink();
       return Padding(padding:const EdgeInsets.only(top:16),child:Column(
