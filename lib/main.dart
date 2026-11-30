@@ -140,6 +140,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   Timer? resetHoldTimer;
   Timer? startHold;
   Timer? profileHold;
+  final List<ExpansionTileController> sectionControllers=List.generate(headings.length,(_)=>ExpansionTileController());
   String cossProfileName='';
   String cossProfilePts='';
   String? cossProfilePhoto;
@@ -875,6 +876,14 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       style:TextStyle(fontSize:12,color:Colors.amber))),
     if(widget.trainingExample) const Text('TRAINING EXAMPLE — NOT FOR OPERATIONAL USE',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)) else FilledButton.icon(onPressed:openExampleBrief,icon:const Icon(Icons.school),label:const Text('LOAD EXAMPLE BRIEF')),
     ...List.generate(headings.length,(i)=>Card(child:ExpansionTile(
+      controller:sectionControllers[i],
+      onExpansionChanged:(expanded){
+        if(expanded){
+          for(var j=0;j<sectionControllers.length;j++){
+            if(j!=i) sectionControllers[j].collapse();
+          }
+        }
+      },
       title:Text('${i+1}. ${headings[i]}', style:const TextStyle(color:Color(0xFFFFEB3B),fontSize:22,fontWeight:FontWeight.w900)),
       children:[Padding(padding:const EdgeInsets.all(12),child:Column(
         children:(i==1 ? <int>[0,6,7,1,2,3,4,5] : List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1 && (j==6 || j==7))?lineSelector(j):field(i,j)).toList()))]))),
