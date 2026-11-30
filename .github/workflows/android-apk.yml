@@ -15,6 +15,9 @@ jobs:
           channel: stable
       - name: Generate Android project
         run: flutter create --platforms=android --project-name=coss_brief_pro --org=uk.co.cossbriefpro .
+      - name: Enable microphone permission for event recordings
+        run: |
+          sed -i 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.RECORD_AUDIO" />|' android/app/src/main/AndroidManifest.xml
       - name: Install native on-device AI bridge
         run: |
           cp native_ai/MainActivity.kt android/app/src/main/kotlin/uk/co/cossbriefpro/coss_brief_pro/MainActivity.kt
