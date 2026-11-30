@@ -800,12 +800,12 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             final bright=missing && (snapshot.data??0).isEven;
             final color=missing?(bright?Colors.red:const Color(0xff9e2020)):const Color(0xffd8a93b);
             return TextFormField(
-              key:const ValueKey('mandatory-eco-phone'),
+              key:const ValueKey('eco-phone'),
               controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??notes['0:8']??'')),
               keyboardType:TextInputType.phone,
               style:const TextStyle(color:Colors.black),
               decoration:InputDecoration(
-                labelText:'ECO contact number (required)',
+                labelText:'ECO contact number (if available)',
                 labelStyle:TextStyle(color:missing?const Color(0xffb00020):Colors.black,fontWeight:FontWeight.bold),
                 enabledBorder:OutlineInputBorder(borderSide:BorderSide(color:color,width:missing?3:2),borderRadius:BorderRadius.circular(12)),
                 focusedBorder:OutlineInputBorder(borderSide:BorderSide(color:color,width:3),borderRadius:BorderRadius.circular(12)),
@@ -869,11 +869,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         final opening = !preview;
         if (opening) {
           final eco=(notes['6:8']??notes['0:8']??'').trim();
-          if(eco.replaceAll(RegExp(r'[^0-9]'),'').isEmpty){
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Enter the mandatory ECO contact number in Section 7 – Electrification.')));
-            return;
-          }
-          notes['6:8']=eco;
+          if(eco.isNotEmpty)notes['6:8']=eco;
           crossed.remove('6:8');
           unawaited(playBriefingHorn());
           setState(() {
