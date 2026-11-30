@@ -25,18 +25,18 @@ const options = <List<String>>[
   ['COSS name','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other'],
   ['ELR','Start mileage','Finish mileage','Access Point / Egress Point','Work description','Other','Blocked lines at site','Open lines at site'],
   ['Possession','Line blockage','Other authorised arrangement','Other'],
-  ['Protection limits','Reference','Adjacent lines','Other'],
+  ['ES MARKER BOARDS','Reference','Adjacent lines','Other'],
   ['Route details','Additional route information','Walking route','Crossing point','Other'],
-  ['Moving trains','Uneven ballast','Limited clearance','Noise','Poor visibility','Other'],
+  ['Site hazards','Control measures / additional details'],
   ['Electrical arrangements','Additional details'],
   ['Plant and equipment selection','Additional details'],
   ['PPE selection','Other'],
   ['Environmental conditions','Additional precautions'],
-  ['Emergency contact','Emergency access','Meeting point','Evacuation route','Other'],
-  ['First aider','First aid kit','Hospital','Welfare','Other'],
+  ['Emergency contact','Emergency access point','Meeting point','Evacuation route','Nearest A&E hospital (or call 999 in an emergency)','Other'],
+  ['Name of First Aider','First Aid Kit Location','Welfare Facilities','Other'],
   ['Mobile phone','Railway radio','Face-to-face','Communication failure','Other'],
   ['Briefing delivered','Questions answered','Understanding confirmed','Other'],
-  ['Permission to start work granted','Worksite authority confirmed','Other'],
+  ['Worksite authority confirmed','Other'],
   ['Conditions changed','Reassessment','Rebrief required','Stop work','Other'],
   ['Machinery separation distance (metres)','Tools and plant clear','Personnel accounted for','Other'],
   ['Time requested to be clear (HH:MM)','Actual clearance time (HH:MM)','Handback confirmed','COSS sign-off','Other']
@@ -640,6 +640,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       '2:1':['Line blockage without additional protection','Line blockage with additional protection'],
       '4:2':['Designated walking route','Up cess','Down cess','Within blocked lines','Other'],
       '4:3':['No crossing required','Designated crossing point','Other authorised crossing arrangement'],
+      '5:0':['Moving trains','Moving engineering trains','On-track plant (OTP)','Uneven ballast','Slips / trips / falls','Limited clearance','Noise','Poor visibility','Moving points','Manual handling','Wet / icy conditions','Steep embankments','Bridges / tunnels','Vegetation','Trailing cables / equipment','Dust / flying particles','Other'],
       '6:0':['Non-electrified area','25,000 V OLE','Nine-foot rule (verify applicability)','DC third rail','Permits are on my person','Other'],
       '7:0':['RRV','On-track machine','MEWP (Mobile Elevating Work Platform)','Excavator','Rail grinder','Rail saw','Impact wrench','Generator','Lighting tower','Hand tools','Other'],
       '8:0':['All PPE required','Air-fed mask','Anti-vibration gloves','Other'],
@@ -666,6 +667,10 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             });
             save();
           })).toList()));
+    }
+    if(i==3 && j==0) {
+      return const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text(
+        'ES MARKER BOARDS',style:TextStyle(color:Colors.yellow,fontSize:20,fontWeight:FontWeight.bold)));
     }
     return Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
