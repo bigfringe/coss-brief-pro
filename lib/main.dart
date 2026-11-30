@@ -184,20 +184,52 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
             const Text('One-time setup. These details automatically appear in Question 1 of every briefing.',style:TextStyle(color:Colors.white)),
             const SizedBox(height:16),
-            if(photo!=null && File(photo!).existsSync()) CircleAvatar(radius:36,backgroundImage:FileImage(File(photo!)))
-            else const CircleAvatar(radius:36,backgroundColor:Color(0xffd8a93b),child:Icon(Icons.person,color:Colors.black,size:40)),
-            TextButton.icon(onPressed:() async {
-              final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:75);
-              if(picked==null)return;
-              final dir=await getApplicationDocumentsDirectory();
-              final target=File('${dir.path}/coss_profile_photo_${DateTime.now().millisecondsSinceEpoch}.jpg');
-              await File(picked.path).copy(target.path);
-              refresh(()=>photo=target.path);
-            },icon:const Icon(Icons.add_a_photo),label:const Text('Add optional photograph')),
+            Listener(
+              onPointerDown:(_){
+                profileHold?.cancel();
+                profileHold=Timer(const Duration(seconds:3),() async {
+                  profileHold=null;
+                  if(!ctx.mounted)return;
+                  final source=await showDialog<ImageSource>(context:ctx,builder:(dialogContext)=>SimpleDialog(
+                    title:const Text('Profile photograph'),
+                    children:[
+                      SimpleDialogOption(onPressed:()=>Navigator.pop(dialogContext,ImageSource.camera),child:const ListTile(leading:Icon(Icons.camera_alt),title:Text('Take photograph'))),
+                      SimpleDialogOption(onPressed:()=>Navigator.pop(dialogContext,ImageSource.gallery),child:const ListTile(leading:Icon(Icons.photo_library),title:Text('Choose from gallery'))),
+                    ],
+                  ));
+                  if(source==null || !ctx.mounted)return;
+                  try {
+                    final picked=await ImagePicker().pickImage(source:source,imageQuality:75);
+                    if(picked==null || !ctx.mounted)return;
+                    final dir=await getApplicationDocumentsDirectory();
+                    final target=File('${dir.path}/coss_profile_photo_${DateTime.now().millisecondsSinceEpoch}.jpg');
+                    await File(picked.path).copy(target.path);
+                    if(ctx.mounted)refresh(()=>photo=target.path);
+                  } catch (_) {
+                    if(ctx.mounted)ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content:Text('Unable to open photograph. Check camera permissions.')));
+                  }
+                });
+              },
+              onPointerUp:(_){profileHold?.cancel();profileHold=null;},
+              onPointerCancel:(_){profileHold?.cancel();profileHold=null;},
+              child:Container(
+                padding:const EdgeInsets.all(3),
+                decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:const Color(0xffd8a93b),width:2)),
+                child:CircleAvatar(radius:42,backgroundColor:const Color(0xffd8a93b),
+                  backgroundImage:photo!=null && File(photo!).existsSync()?FileImage(File(photo!)):null,
+                  child:photo!=null && File(photo!).existsSync()?null:const Icon(Icons.person,color:Colors.black,size:42)),
+              ),
+            ),
             const SizedBox(height:8),
-            TextField(controller:name,style:const TextStyle(color:Colors.black),textCapitalization:TextCapitalization.words,decoration:const InputDecoration(labelText:'COSS full name')),
-            const SizedBox(height:12),
-            TextField(controller:pts,style:const TextStyle(color:Colors.black),decoration:const InputDecoration(labelText:'PTS number')),
+            const Text('Hold photograph for 3 seconds to add or change',textAlign:TextAlign.center,style:TextStyle(color:Color(0xffffd580),fontSize:12)),
+            const SizedBox(height:20),
+            const Align(alignment:Alignment.centerLeft,child:Text('COSS FULL NAME',style:TextStyle(color:Color(0xffffd580),fontWeight:FontWeight.bold))),
+            const SizedBox(height:6),
+            TextField(controller:name,style:const TextStyle(color:Colors.black),textCapitalization:TextCapitalization.words,decoration:const InputDecoration(hintText:'Enter full name')),
+            const SizedBox(height:16),
+            const Align(alignment:Alignment.centerLeft,child:Text('PTS NUMBER',style:TextStyle(color:Color(0xffffd580),fontWeight:FontWeight.bold))),
+            const SizedBox(height:6),
+            TextField(controller:pts,style:const TextStyle(color:Colors.black),decoration:const InputDecoration(hintText:'Enter PTS number')),
           ])),
           actions:[
             if(!requiredSetup) TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('CANCEL')),
@@ -224,6 +256,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         await save();
       }
     } finally {
+      profileHold?.cancel();
+      profileHold=null;
       name.dispose();
       pts.dispose();
     }
