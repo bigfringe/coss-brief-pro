@@ -140,7 +140,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   Timer? resetHoldTimer;
   Timer? startHold;
   Timer? profileHold;
-  final List<ExpansionTileController> sectionControllers=List.generate(headings.length,(_)=>ExpansionTileController());
+  final List<ExpansibleController> sectionControllers=List.generate(headings.length,(_)=>ExpansibleController());
   String cossProfileName='';
   String cossProfilePts='';
   String? cossProfilePhoto;
