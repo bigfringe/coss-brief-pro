@@ -22,13 +22,13 @@ const headings = <String>[
   'Monitoring and Changes','Worksite Clearance','Handback and Sign-Off'
 ];
 const options = <List<String>>[
-  ['COSS name and PTS number','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other','COSS contact number'],
+  ['COSS name and PTS number','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other','COSS contact number','ECO name','ECO contact number'],
   ['ELR','Start mileage','Finish mileage','Access Point / Egress Point','Work description','Other','Blocked lines at site','Open lines at site'],
   ['Possession','Line blockage','Other authorised arrangement','Other','Line Block Authority Number'],
   ['Protection limits','Reference','Adjacent lines','Other'],
   ['Designated access','Designated egress','Walking route','Crossing point','Other'],
   ['Moving trains','Uneven ballast','Limited clearance','Noise','Poor visibility','Other'],
-  ['25,000 V overhead line equipment','Nine-foot rule: verify applicability against current rules','DC third rail','DC fourth rail','Isolation arrangements','Return current / bonding','Other','ECO name','ECO contact number'],
+  ['25,000 V overhead line equipment','Nine-foot rule: verify applicability against current rules','DC third rail','DC fourth rail','Isolation arrangements','Return current / bonding','Other'],
   ['RRV','On-track machine','MEWP','Excavator','Rail grinder','Rail saw','Impact wrench','Generator','Lighting tower','Hand tools','Other'],
   ['High-visibility clothing','Safety footwear','Helmet','Gloves','Eye protection','Hearing protection','Other'],
   ['Rain','Snow / ice','Wind','Fog','Poor lighting','Other'],
@@ -611,7 +611,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     for(var i=2;i<headings.length;i++) {
       for(var j=0;j<options[i].length;j++) {
         final key=keyFor(i,j);
-        final value=(notes[key]??(key=='6:7'?notes['0:7']:key=='6:8'?notes['0:8']:null)??'').trim();
+        final value=(notes[key]??(key=='0:7'?notes['6:7']:key=='0:8'?notes['6:8']:null)??'').trim();
         final label=options[i][j];
         if(crossed.contains(key) || value.isEmpty || label=='Other') continue;
         pool.add(BriefQuestion(
@@ -790,8 +790,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   Widget field(int i,int j) {
     final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
     if(i==0 && j==0) return const SizedBox.shrink();
-    if(k=='6:8') {
-      final missing=(notes[k]??notes['0:8']??'').replaceAll(RegExp(r'[^0-9]'),'').isEmpty;
+    if(k=='0:8') {
+      final missing=(notes[k]??notes['6:8']??'').replaceAll(RegExp(r'[^0-9]'),'').isEmpty;
       return Padding(
         padding:const EdgeInsets.symmetric(vertical:8),
         child:StreamBuilder<int>(
@@ -801,7 +801,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             final color=missing?(bright?Colors.red:const Color(0xff9e2020)):const Color(0xffd8a93b);
             return TextFormField(
               key:const ValueKey('eco-phone'),
-              controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??notes['0:8']??'')),
+              controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??notes['6:8']??'')),
               keyboardType:TextInputType.phone,
               style:const TextStyle(color:Colors.black),
               decoration:InputDecoration(
@@ -818,7 +818,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     }
     // Selection-only for standard briefing checks; site-specific data stays editable.
     const manualFields=<String>{
-      '0:0','0:1','0:2','0:3','0:4','0:5','0:6','6:7','6:8',
+      '0:0','0:1','0:2','0:3','0:4','0:5','0:6','0:7','0:8',
       '1:0','1:1','1:2','1:3','1:5',
       '2:2','2:3','2:4','3:1','3:3',
       '4:0','4:1','4:4',
@@ -868,9 +868,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       child:FilledButton.icon(onPressed:() async {
         final opening = !preview;
         if (opening) {
-          final eco=(notes['6:8']??notes['0:8']??'').trim();
-          if(eco.isNotEmpty)notes['6:8']=eco;
-          crossed.remove('6:8');
+          final eco=(notes['0:8']??notes['6:8']??'').trim();
+          if(eco.isNotEmpty)notes['0:8']=eco;
+          crossed.remove('0:8');
           unawaited(playBriefingHorn());
           setState(() {
             safetyQuestions=generateSafetyQuestions();
@@ -907,7 +907,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       },
       title:Text('${i+1}. ${headings[i]}', style:const TextStyle(color:Color(0xFFFFEB3B),fontSize:22,fontWeight:FontWeight.w900)),
       children:[Padding(padding:const EdgeInsets.all(12),child:Column(
-        children:(i==1 ? <int>[0,6,7,1,2,3,4,5] : List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1 && (j==6 || j==7))?lineSelector(j):field(i,j)).toList()))]))),
+        children:(i==0 ? <int>[0,6,1,2,3,4,7,8,5] : i==1 ? <int>[0,6,7,1,2,3,4,5] : List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1 && (j==6 || j==7))?lineSelector(j):field(i,j)).toList()))]))),
     if(!widget.trainingExample) diagramPanel()
   ]);
   // Spoken presentation is deterministic and offline: every saved active item
@@ -1068,7 +1068,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Expanded(child:contactColumn('COSS', [contactValue('0:0'), 'Tel: ${contactValue('0:6')}'])),
           Expanded(child:contactColumn('ES', [contactValue('0:1'), 'Tel: ${contactValue('0:2')}'], divider:true)),
-          Expanded(child:contactColumn('ECO', [contactValue('6:7'), 'Tel: ${contactValue('6:8')}'], divider:true)),
+          Expanded(child:contactColumn('ECO', [contactValue('0:7'), 'Tel: ${contactValue('0:8')}'], divider:true)),
         ]),
       ),
       const SizedBox(height:10),
