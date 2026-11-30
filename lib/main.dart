@@ -78,7 +78,8 @@ class CossApp extends StatelessWidget {
     builder: (context, child) => _LaunchEye(child: child!),
     title: 'COSS Brief Pro', theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffd8a93b), brightness: Brightness.dark),
-      scaffoldBackgroundColor: const Color(0xff13232c), useMaterial3: true),
+      scaffoldBackgroundColor: const Color(0xff13232c), useMaterial3: true,
+      inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:Colors.white,hintStyle:const TextStyle(color:Colors.black54),labelStyle:const TextStyle(color:Colors.black),enabledBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),focusedBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffffd580),width:2.5),borderRadius:BorderRadius.circular(12)))),
     home: const BriefingHome());
 }
 class BriefQuestion {
@@ -94,7 +95,7 @@ class BriefingHome extends StatefulWidget {
 }
 class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver {
   @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);if(widget.trainingExample){populateExample();}else{load();}}
-  @override void dispose(){resetHoldTimer?.cancel();WidgetsBinding.instance.removeObserver(this);for(final controller in controllers.values){controller.dispose();}hornPlayer.dispose();super.dispose();}
+  @override void dispose(){resetHoldTimer?.cancel();startHold?.cancel();WidgetsBinding.instance.removeObserver(this);for(final controller in controllers.values){controller.dispose();}hornPlayer.dispose();super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState state){if(loaded && !resetting && (state==AppLifecycleState.inactive || state==AppLifecycleState.paused)){save();}}
   final AudioPlayer hornPlayer = AudioPlayer();
   final Map<String,String> notes = {};
@@ -107,6 +108,14 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   bool loaded = false;
   bool resetting = false;
   Timer? resetHoldTimer;
+  Timer? startHold;
+  DateTime? startTime;
+  Future<void> resetStartTime() async {
+    final yes=await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Reset Start Time?'),content:const Text('Reset the briefing start time to now? All briefing information will be kept.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('CANCEL')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('YES, RESET TIME'))]));
+    if(yes==true && mounted){setState(()=>startTime=DateTime.now());await save();}
+  }
+  Widget startTimePanel()=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[const Text('BRIEFING START TIME',style:TextStyle(color:Colors.amber,fontSize:19,fontWeight:FontWeight.bold)),Text(startTime?.toLocal().toString().substring(0,16)??'Not started'),Listener(onPointerDown:(_){startHold?.cancel();startHold=Timer(const Duration(seconds:3),(){startHold=null;if(mounted)unawaited(resetStartTime());});},onPointerUp:(_){startHold?.cancel();startHold=null;},onPointerCancel:(_){startHold?.cancel();startHold=null;},child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),child:const Text('HOLD 3 SECONDS TO RESET TIME',style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold))))])));
+
   String keyFor(int i,int j) => '$i:$j';
 
   void openExampleBrief() {
@@ -222,6 +231,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       controllers.clear();
       notes.clear();
       crossed.clear();
+      startTime=DateTime.now();
 
       for (final oldPath in oldPaths.whereType<String>()) {
         await FileImage(File(oldPath)).evict();
@@ -296,6 +306,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(saved!=null) {
       try {
         final data=jsonDecode(saved) as Map<String,dynamic>;
+        startTime=DateTime.tryParse((data['startTime']??'').toString());
         notes.addAll((data['notes'] as Map).map((k,v)=>MapEntry(k.toString(),v.toString())));
         crossed.addAll((data['crossed'] as List).map((v)=>v.toString()));
         diagramPaths = <String?>[null, null, null];
@@ -310,6 +321,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         }
       } catch (_) {}
     }
+    startTime??=DateTime.now();
     for(final entry in notes.entries){controllers[entry.key]=TextEditingController(text:entry.value);}
     if(mounted)setState(()=>loaded=true);
   }
@@ -317,6 +329,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(widget.trainingExample) return Future<void>.value();
     final snapshot=jsonEncode({
       'notes':notes,
+      'startTime':startTime?.toIso8601String(),
       'crossed':crossed.toList(),
       'diagramPaths':diagramPaths,
       // Keep the first photo available to earlier app versions.
@@ -353,7 +366,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       }
       final file=File('${folder.path}/$id.json');
       final temp=File('${file.path}.tmp');
-      await temp.writeAsString(jsonEncode({'date':DateTime.now().toIso8601String(),'notes':notes,'crossed':crossed.toList(),'diagramPaths':paths,'ink':ink}),flush:true);
+      await temp.writeAsString(jsonEncode({'date':DateTime.now().toIso8601String(),'startTime':startTime?.toIso8601String(),'notes':notes,'crossed':crossed.toList(),'diagramPaths':paths,'ink':ink}),flush:true);
       await temp.rename(file.path);
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Briefing saved on this device')));
     } catch(error) {
@@ -620,7 +633,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           icon:Icon(excluded?Icons.cancel:Icons.circle_outlined,color:excluded?Colors.redAccent:Colors.amber)),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(label,style:TextStyle(decoration:excluded?TextDecoration.lineThrough:null)),
-          if(!excluded) TextFormField(key:ValueKey('field-$k'),controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??'')),
+          if(!excluded) TextFormField(style:const TextStyle(color:Colors.black),key:ValueKey('field-$k'),controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??'')),
             maxLines:null,decoration:InputDecoration(hintText:label=='Other'?'Enter other details':'Write details alongside this item',isDense:true),
             onChanged:(v){notes[k]=v;save();})
         ]))
@@ -653,6 +666,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       },
         icon:Icon(preview?Icons.edit:Icons.article),label:Text(preview?'Back to Edit':'ENTER – Written Briefing')))));
   Widget buildEditor()=>ListView(padding:const EdgeInsets.all(12),children:[
+    startTimePanel(),
     Align(alignment:Alignment.centerRight,child:Image.asset('assets/think_atlas.gif', width: 64, height: 42, semanticLabel: 'Think Atlas')),
     SizedBox(height:138,child:ClipRRect(borderRadius:BorderRadius.circular(16),child:Image.asset(
       'Screenshot_20261031_104232_com_openai_chatgpt_MainActivity_edit_903578487073645.jpg',
