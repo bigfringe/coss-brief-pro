@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:record/record.dart';
 import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -94,9 +95,15 @@ class BriefingHome extends StatefulWidget {
 }
 class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver {
   @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);if(widget.trainingExample){populateExample();}else{load();}}
-  @override void dispose(){resetHoldTimer?.cancel();WidgetsBinding.instance.removeObserver(this);for(final controller in controllers.values){controller.dispose();}hornPlayer.dispose();super.dispose();}
+  @override void dispose(){resetHoldTimer?.cancel();WidgetsBinding.instance.removeObserver(this);for(final controller in controllers.values){controller.dispose();}hornPlayer.dispose();eventPlayer.dispose();eventRecorder.dispose();super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState state){if(loaded && !resetting && (state==AppLifecycleState.inactive || state==AppLifecycleState.paused)){save();}}
   final AudioPlayer hornPlayer = AudioPlayer();
+  final AudioRecorder eventRecorder = AudioRecorder();
+  final AudioPlayer eventPlayer = AudioPlayer();
+  final List<Map<String,String>> shiftEvents = [];
+  bool recordingEvent = false;
+  DateTime? recordingStartedAt;
+  String? recordingPath;
   final Map<String,String> notes = {};
   final Map<String,TextEditingController> controllers = {};
   Future<void> pendingSave = Future<void>.value();
@@ -308,6 +315,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         crossed.addAll((data['crossed'] as List).map((v)=>v.toString()));
         workStartedAt = DateTime.tryParse(data['workStartedAt']?.toString() ?? '');
         offSiteAt = DateTime.tryParse(data['offSiteAt']?.toString() ?? '');
+        final storedEvents = data['shiftEvents'];
+        if(storedEvents is List){for(final item in storedEvents){if(item is Map){shiftEvents.add(item.map((k,v)=>MapEntry(k.toString(),v.toString())));}}}
         diagramPaths = <String?>[null, null, null];
         final savedPaths = data['diagramPaths'];
         if (savedPaths is List) {
@@ -338,6 +347,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       'crossed':crossed.toList(),
       'workStartedAt':workStartedAt?.toIso8601String(),
       'offSiteAt':offSiteAt?.toIso8601String(),
+      'shiftEvents':shiftEvents,
       'diagramPaths':diagramPaths,
       // Keep the first photo available to earlier app versions.
       'diagramPath':diagramPaths.first,
@@ -373,7 +383,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       }
       final file=File('${folder.path}/$id.json');
       final temp=File('${file.path}.tmp');
-      await temp.writeAsString(jsonEncode({'date':DateTime.now().toIso8601String(),'notes':notes,'crossed':crossed.toList(),'diagramPaths':paths,'ink':ink}),flush:true);
+      await temp.writeAsString(jsonEncode({'date':DateTime.now().toIso8601String(),'notes':notes,'crossed':crossed.toList(),'diagramPaths':paths,'ink':ink,'shiftEvents':shiftEvents,'workStartedAt':workStartedAt?.toIso8601String(),'offSiteAt':offSiteAt?.toIso8601String()}),flush:true);
       await temp.rename(file.path);
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Briefing saved on this device')));
     } catch(error) {
@@ -711,6 +721,80 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         await save();
       },
         icon:Icon(preview?Icons.edit:Icons.article),label:Text(preview?'Back to Edit':'ENTER – Written Briefing')))));
+  Future<void> toggleEventRecording() async {
+    if(recordingEvent){
+      try {
+        final path=await eventRecorder.stop();
+        if(!mounted)return;
+        setState((){
+          recordingEvent=false;
+          if(path!=null && path.isNotEmpty){
+            shiftEvents.add({'timestamp':recordingStartedAt!.toIso8601String(),'audioPath':path,'note':''});
+          }
+          recordingStartedAt=null;
+          recordingPath=null;
+        });
+        await save();
+      }catch(e){
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save recording: $e')));
+      }
+      return;
+    }
+    if(shiftEvents.length>=10)return;
+    try {
+      if(!await eventRecorder.hasPermission()){
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Microphone permission required')));
+        return;
+      }
+      final now=DateTime.now();
+      final dir=Directory('${(await getApplicationDocumentsDirectory()).path}/shift_recordings');
+      await dir.create(recursive:true);
+      final path='${dir.path}/event_${now.microsecondsSinceEpoch}.m4a';
+      await eventRecorder.start(const RecordConfig(encoder:AudioEncoder.aacLc),path:path);
+      if(mounted)setState((){recordingEvent=true;recordingStartedAt=now;recordingPath=path;});
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Recording failed: $e')));
+    }
+  }
+  Widget shiftRecordingPanel()=>Card(child:Padding(
+    padding:const EdgeInsets.all(14),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('Shift Recording & Event Log',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:Colors.amber)),
+      const Text('Up to 10 separate timestamped voice recordings. Inform those being recorded and follow your employer\'s recording policy.'),
+      const SizedBox(height:8),
+      FilledButton.icon(
+        onPressed:recordingEvent || shiftEvents.length<10 ? toggleEventRecording : null,
+        icon:Icon(recordingEvent?Icons.stop_circle:Icons.mic),
+        label:Text(recordingEvent?'STOP & SAVE RECORDING':'RECORD EVENT (${shiftEvents.length}/10)')),
+      if(recordingEvent)Text('Recording since ${formatWorkTime(recordingStartedAt!)}',style:const TextStyle(color:Colors.redAccent)),
+      ...List.generate(shiftEvents.length,(i){
+        final event=shiftEvents[i];
+        final time=DateTime.tryParse(event['timestamp']??'');
+        return Card(child:Padding(padding:const EdgeInsets.all(8),child:Column(
+          crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text('Event ${i+1} — ${time==null?'Time unavailable':formatWorkTime(time)}'),
+            Row(children:[
+              IconButton(tooltip:'Play recording',onPressed:()async{
+                final path=event['audioPath'];
+                if(path==null || !await File(path).exists()){
+                  if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Audio file unavailable')));
+                  return;
+                }
+                await eventPlayer.stop();
+                await eventPlayer.play(DeviceFileSource(path));
+              },icon:const Icon(Icons.play_circle)),
+              IconButton(tooltip:'Stop playback',onPressed:()async=>eventPlayer.stop(),icon:const Icon(Icons.stop)),
+              const Expanded(child:Text('Voice recording saved')),
+            ]),
+            TextFormField(
+              initialValue:event['note']??'',
+              decoration:const InputDecoration(labelText:'Event notes (optional)'),
+              onChanged:(value){event['note']=value;save();},
+            ),
+          ])));
+      }),
+    ]),
+  ));
   Widget buildEditor()=>ListView(padding:const EdgeInsets.all(12),children:[
     Align(alignment:Alignment.centerRight,child:Image.asset('assets/think_atlas.gif', width: 64, height: 42, semanticLabel: 'Think Atlas')),
     SizedBox(height:138,child:ClipRRect(borderRadius:BorderRadius.circular(16),child:Image.asset(
@@ -725,6 +809,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       title:Text('${i+1}. ${headings[i]}', style:const TextStyle(color:Color(0xFFFFEB3B),fontSize:22,fontWeight:FontWeight.w900)),
       children:[Padding(padding:const EdgeInsets.all(12),child:Column(
         children:(i==1 ? <int>[0,6,7,1,2,3,4,5] : List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1 && (j==6 || j==7))?lineSelector(j):field(i,j)).toList()))]))),
+    if(!widget.trainingExample) shiftRecordingPanel(),
     if(!widget.trainingExample) Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const Text('Start work / Time off site',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:Colors.amber)),
       const SizedBox(height:8),
@@ -874,6 +959,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
 
   Widget buildPreview()=>ListView(padding:const EdgeInsets.all(16),children:[
     _briefingDashboard(),
+    if(shiftEvents.isNotEmpty) Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Shift event log',style:TextStyle(fontWeight:FontWeight.bold)),...shiftEvents.asMap().entries.map((e)=>Text('Event ${e.key+1}: ${e.value['timestamp']??''} — ${e.value['note']??''} (audio saved separately)'))]))),
     const Text('COSS SAFETY BRIEFING – DRAFT',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:8),
     const Text('Demonstration / draft only. Check all details against the approved briefing and current site arrangements. Not authority to work.',style:TextStyle(color:Colors.amber)),
