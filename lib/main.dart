@@ -25,7 +25,7 @@ const headings = <String>[
 const options = <List<String>>[
   ['COSS name','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other'],
   ['ELR','Start mileage','Finish mileage','Access Point / Egress Point','Work description','Other','Blocked lines at site','Open lines at site'],
-  ['Possession','Line blockage','Other authorised arrangement','Other'],
+  ['Possession','Line blockage','Other authorised arrangement','Other','Line Block Authority Number'],
   ['ES MARKER BOARDS','Reference','Adjacent lines','Other'],
   ['Route details','Additional route information','Walking route','Crossing point','Other'],
   ['Site hazards','Control measures / additional details'],
@@ -633,23 +633,39 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       title:Text(label,style:const TextStyle(color:Color(0xFFFFEB3B),fontSize:21,fontWeight:FontWeight.w900)),
       subtitle:Text(selected.isEmpty?'Tap to select track IDs':selected.join(', ')),
       children:[
+        if(j==6) CheckboxListTile(
+          title:const Text('Total block safeguarded'),
+          value:selected.contains('Total block safeguarded'),
+          onChanged:(checked){
+            setState((){
+              if(checked==true){selected.add('Total block safeguarded');}
+              else{selected.remove('Total block safeguarded');}
+              notes[k]=selected.join(', ');
+              if(selected.isEmpty){crossed.add(k);}else{crossed.remove(k);}
+            });
+            save();
+          }),
         ...trackIds.map((id)=>CheckboxListTile(
           title:Text(id),value:selected.contains(id),
           onChanged:(checked){
             setState((){
               if(checked==true){selected.add(id);}else{selected.remove(id);}
               notes[k]=selected.join(', ');
+              if(selected.isEmpty){crossed.add(k);}else{crossed.remove(k);}
             });
             save();
           })),
         Padding(padding:const EdgeInsets.all(12),child:TextFormField(
           key:ValueKey('extra-$k'),
-          initialValue:selected.where((id)=>!trackIds.contains(id)).join(', '),
+          initialValue:selected.where((id)=>!trackIds.contains(id) && id!='Total block safeguarded').join(', '),
           decoration:const InputDecoration(labelText:'Other track IDs (comma-separated)'),
           onChanged:(value){
-            final known=selected.where(trackIds.contains).toList();
+            final known=selected.where((id)=>trackIds.contains(id) || id=='Total block safeguarded').toList();
             final extra=value.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty);
-            setState(()=>notes[k]=[...known,...extra].join(', '));
+            setState((){
+              notes[k]=[...known,...extra].join(', ');
+              if(notes[k]!.isEmpty){crossed.remove(k);}else{crossed.add(k);}
+            });
             save();
           }))
       ]));
@@ -676,20 +692,24 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final choices=quickChoices(i,j);
     if(choices!=null) {
       final chosen=(notes[k]??'').split(' | ').where((v)=>v.trim().isNotEmpty).toSet();
-      return Padding(padding:const EdgeInsets.symmetric(vertical:5),child:ExpansionTile(
-        key:ValueKey('choices-$k'),title:Text(label,style:const TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
-        subtitle:Text(chosen.isEmpty?'Tap to choose — nothing selected':chosen.join(', ')),
-        children:choices.map((choice)=>CheckboxListTile(
-          title:Text(choice),value:chosen.contains(choice),
-          activeColor:Colors.green,checkColor:Colors.black,
-          onChanged:(checked){
-            setState((){
-              if(checked==true){chosen.add(choice);}else{chosen.remove(choice);}
-              notes[k]=choices.where(chosen.contains).join(' | ');
-              if(chosen.isEmpty){crossed.add(k);}else{crossed.remove(k);}
-            });
-            save();
-          })).toList()));
+      return Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Container(
+        decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xFFD8A93B),width:2),borderRadius:BorderRadius.circular(10)),
+        child:Theme(data:Theme.of(context).copyWith(dividerColor:Colors.transparent,unselectedWidgetColor:Colors.black54),
+          child:ExpansionTile(
+            iconColor:const Color(0xFF9B741B),collapsedIconColor:const Color(0xFF9B741B),
+            title:Text(label,style:const TextStyle(color:Colors.black,fontWeight:FontWeight.bold)),
+            subtitle:Text(chosen.isEmpty?'Tap to choose — nothing selected':chosen.join(', '),style:const TextStyle(color:Colors.black87)),
+            children:choices.map((choice)=>CheckboxListTile(
+              title:Text(choice,style:const TextStyle(color:Colors.black)),
+              value:chosen.contains(choice),activeColor:const Color(0xFFD8A93B),checkColor:Colors.black,
+              onChanged:(checked){
+                setState((){
+                  if(checked==true){chosen.add(choice);}else{chosen.remove(choice);}
+                  notes[k]=choices.where(chosen.contains).join(' | ');
+                  if(chosen.isEmpty){crossed.add(k);}else{crossed.remove(k);}
+                });
+                save();
+              })).toList())));
     }
     if(i==3 && j==0) {
       return const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text(
