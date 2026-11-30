@@ -101,6 +101,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   final Map<String,TextEditingController> controllers = {};
   Future<void> pendingSave = Future<void>.value();
   final Set<String> crossed = {};
+  DateTime? workStartedAt;
+  DateTime? offSiteAt;
+  String formatWorkTime(DateTime value) => '${value.day.toString().padLeft(2,'0')}/${value.month.toString().padLeft(2,'0')}/${value.year} ${value.hour.toString().padLeft(2,'0')}:${value.minute.toString().padLeft(2,'0')}';
   List<String?> diagramPaths = <String?>[null, null, null];
   List<BriefQuestion> safetyQuestions = <BriefQuestion>[];
   bool preview = false;
@@ -222,6 +225,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       controllers.clear();
       notes.clear();
       crossed.clear();
+      workStartedAt = null;
+      offSiteAt = null;
 
       for (final oldPath in oldPaths.whereType<String>()) {
         await FileImage(File(oldPath)).evict();
@@ -298,6 +303,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         final data=jsonDecode(saved) as Map<String,dynamic>;
         notes.addAll((data['notes'] as Map).map((k,v)=>MapEntry(k.toString(),v.toString())));
         crossed.addAll((data['crossed'] as List).map((v)=>v.toString()));
+        workStartedAt = DateTime.tryParse(data['workStartedAt']?.toString() ?? '');
+        offSiteAt = DateTime.tryParse(data['offSiteAt']?.toString() ?? '');
         diagramPaths = <String?>[null, null, null];
         final savedPaths = data['diagramPaths'];
         if (savedPaths is List) {
@@ -318,6 +325,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final snapshot=jsonEncode({
       'notes':notes,
       'crossed':crossed.toList(),
+      'workStartedAt':workStartedAt?.toIso8601String(),
+      'offSiteAt':offSiteAt?.toIso8601String(),
       'diagramPaths':diagramPaths,
       // Keep the first photo available to earlier app versions.
       'diagramPath':diagramPaths.first,
@@ -615,11 +624,11 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
     return Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
-        IconButton(tooltip:excluded?'Restore item':'Cross out item',
+        IconButton(tooltip:excluded?'Select option':'Deselect option',
           onPressed:(){setState((){if(excluded){crossed.remove(k);}else{crossed.add(k);}});save();},
-          icon:Icon(excluded?Icons.cancel:Icons.circle_outlined,color:excluded?Colors.redAccent:Colors.amber)),
+          icon:Icon(excluded?Icons.check_box_outline_blank:Icons.check_box,color:excluded?Colors.white54:Colors.greenAccent)),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(label,style:TextStyle(decoration:excluded?TextDecoration.lineThrough:null)),
+          Text(label,style:TextStyle(color:excluded?Colors.white70:Colors.amber,fontWeight:excluded?FontWeight.normal:FontWeight.bold)),
           if(!excluded) TextFormField(key:ValueKey('field-$k'),controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??'')),
             maxLines:null,decoration:InputDecoration(hintText:label=='Other'?'Enter other details':'Write details alongside this item',isDense:true),
             onChanged:(v){notes[k]=v;save();})
@@ -666,6 +675,32 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       title:Text('${i+1}. ${headings[i]}', style:const TextStyle(color:Color(0xFFFFEB3B),fontSize:22,fontWeight:FontWeight.w900)),
       children:[Padding(padding:const EdgeInsets.all(12),child:Column(
         children:(i==1 ? <int>[0,6,7,1,2,3,4,5] : List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1 && (j==6 || j==7))?lineSelector(j):field(i,j)).toList()))]))),
+    if(!widget.trainingExample) Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const Text('Start work / Time off site',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:Colors.amber)),
+      const SizedBox(height:8),
+      FilledButton.icon(
+        onPressed:workStartedAt!=null?null:() async {
+          final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+            title:const Text('Confirm permission to start'),
+            content:const Text('Only record the start time after you have confirmed the required authority and protection arrangements. This button does not grant authority.'),
+            actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Confirm authority'))]));
+          if(confirmed==true && mounted){setState(()=>workStartedAt=DateTime.now());await save();}
+        },
+        icon:const Icon(Icons.play_arrow),label:const Text('Permission to Start Work')),
+      Text(workStartedAt==null?'Start time not recorded':'Start: ${formatWorkTime(workStartedAt!)}'),
+      const SizedBox(height:12),
+      FilledButton.tonalIcon(
+        onPressed:workStartedAt==null || offSiteAt!=null?null:() async {
+          final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+            title:const Text('Confirm site is clear'),
+            content:const Text('Confirm all personnel are off site. This does not replace any required handback or worksite clearance procedure.'),
+            actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Record off-site time'))]));
+          if(confirmed==true && mounted){setState(()=>offSiteAt=DateTime.now());await save();}
+        },
+        icon:const Icon(Icons.access_time),label:const Text('Time Off Site')),
+      Text(offSiteAt==null?'Off-site time not recorded':'Off site: ${formatWorkTime(offSiteAt!)}'),
+      if(workStartedAt!=null && offSiteAt!=null) Text('Elapsed: ${offSiteAt!.difference(workStartedAt!).inMinutes ~/ 60}h ${offSiteAt!.difference(workStartedAt!).inMinutes % 60}m'),
+    ]))),
     if(!widget.trainingExample) diagramPanel()
   ]);
   // Spoken presentation is deterministic and offline: every saved active item
