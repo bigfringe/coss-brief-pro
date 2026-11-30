@@ -22,7 +22,7 @@ const headings = <String>[
   'Monitoring and Changes','Worksite Clearance','Handback and Sign-Off'
 ];
 const options = <List<String>>[
-  ['COSS name','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other'],
+  ['COSS name and PTS number','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other'],
   ['ELR','Start mileage','Finish mileage','Access Point / Egress Point','Work description','Other','Blocked lines at site','Open lines at site'],
   ['Possession','Line blockage','Other authorised arrangement','Other','Line Block Authority Number'],
   ['Protection limits','Reference','Adjacent lines','Other'],
@@ -125,7 +125,7 @@ class BriefingHome extends StatefulWidget {
 }
 class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver {
   @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);if(widget.trainingExample){populateExample();}else{load();}}
-  @override void dispose(){resetHoldTimer?.cancel();startHold?.cancel();WidgetsBinding.instance.removeObserver(this);for(final controller in controllers.values){controller.dispose();}hornPlayer.dispose();super.dispose();}
+  @override void dispose(){resetHoldTimer?.cancel();startHold?.cancel();profileHold?.cancel();WidgetsBinding.instance.removeObserver(this);for(final controller in controllers.values){controller.dispose();}hornPlayer.dispose();super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState state){if(loaded && !resetting && (state==AppLifecycleState.inactive || state==AppLifecycleState.paused)){save();}}
   final AudioPlayer hornPlayer = AudioPlayer();
   final Map<String,String> notes = {};
@@ -139,12 +139,113 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   bool resetting = false;
   Timer? resetHoldTimer;
   Timer? startHold;
+  Timer? profileHold;
+  String cossProfileName='';
+  String cossProfilePts='';
+  String? cossProfilePhoto;
   DateTime? startTime;
   Future<void> resetStartTime() async {
     final yes=await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Reset Start Time?'),content:const Text('Reset the briefing start time to now? All briefing information will be kept.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('CANCEL')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('YES, RESET TIME'))]));
     if(yes==true && mounted){setState(()=>startTime=DateTime.now());await save();}
   }
   Widget startTimePanel()=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[const Text('BRIEFING START TIME',style:TextStyle(color:Colors.amber,fontSize:19,fontWeight:FontWeight.bold)),Text(startTime?.toLocal().toString().substring(0,16)??'Not started'),Listener(onPointerDown:(_){startHold?.cancel();startHold=Timer(const Duration(seconds:3),(){startHold=null;if(mounted)unawaited(resetStartTime());});},onPointerUp:(_){startHold?.cancel();startHold=null;},onPointerCancel:(_){startHold?.cancel();startHold=null;},child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),child:const Text('HOLD 3 SECONDS TO RESET TIME',style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold))))])));
+
+
+  Future<void> loadCossProfile() async {
+    final prefs=await SharedPreferences.getInstance();
+    cossProfileName=prefs.getString('coss_profile_name')??'';
+    cossProfilePts=prefs.getString('coss_profile_pts')??'';
+    cossProfilePhoto=prefs.getString('coss_profile_photo');
+    applyCossProfile();
+    if(!widget.trainingExample && (cossProfileName.trim().isEmpty || cossProfilePts.trim().isEmpty)) {
+      WidgetsBinding.instance.addPostFrameCallback((_){
+        if(mounted) unawaited(editCossProfile(requiredSetup:true));
+      });
+    }
+  }
+  void applyCossProfile() {
+    if(widget.trainingExample || cossProfileName.trim().isEmpty || cossProfilePts.trim().isEmpty) return;
+    notes['0:0']='$cossProfileName — PTS $cossProfilePts';
+    crossed.remove('0:0');
+    controllers['0:0']?.text=notes['0:0']!;
+  }
+  Future<void> editCossProfile({bool requiredSetup=false}) async {
+    final name=TextEditingController(text:cossProfileName);
+    final pts=TextEditingController(text:cossProfilePts);
+    String? photo=cossProfilePhoto;
+    try {
+      final saved=await showDialog<bool>(
+        context:context,barrierDismissible:!requiredSetup,
+        builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+          backgroundColor:const Color(0xff111b21),
+          shape:RoundedRectangleBorder(side:const BorderSide(color:Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(18)),
+          title:const Text('COSS PROFILE',style:TextStyle(color:Color(0xffffd580),fontWeight:FontWeight.bold)),
+          content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+            const Text('One-time setup. These details automatically appear in Question 1 of every briefing.',style:TextStyle(color:Colors.white)),
+            const SizedBox(height:16),
+            if(photo!=null && File(photo!).existsSync()) CircleAvatar(radius:36,backgroundImage:FileImage(File(photo!)))
+            else const CircleAvatar(radius:36,backgroundColor:Color(0xffd8a93b),child:Icon(Icons.person,color:Colors.black,size:40)),
+            TextButton.icon(onPressed:() async {
+              final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:75);
+              if(picked==null)return;
+              final dir=await getApplicationDocumentsDirectory();
+              final target=File('${dir.path}/coss_profile_photo_${DateTime.now().millisecondsSinceEpoch}.jpg');
+              await File(picked.path).copy(target.path);
+              refresh(()=>photo=target.path);
+            },icon:const Icon(Icons.add_a_photo),label:const Text('Add optional photograph')),
+            const SizedBox(height:8),
+            TextField(controller:name,style:const TextStyle(color:Colors.black),textCapitalization:TextCapitalization.words,decoration:const InputDecoration(labelText:'COSS full name')),
+            const SizedBox(height:12),
+            TextField(controller:pts,style:const TextStyle(color:Colors.black),decoration:const InputDecoration(labelText:'PTS number')),
+          ])),
+          actions:[
+            if(!requiredSetup) TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('CANCEL')),
+            FilledButton(onPressed:(){
+              if(name.text.trim().isEmpty || pts.text.trim().isEmpty){
+                ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content:Text('Enter your name and PTS number')));
+                return;
+              }
+              Navigator.pop(ctx,true);
+            },child:const Text('SAVE PROFILE')),
+          ],
+        )));
+      if(saved==true && mounted){
+        final prefs=await SharedPreferences.getInstance();
+        await prefs.setString('coss_profile_name',name.text.trim());
+        await prefs.setString('coss_profile_pts',pts.text.trim());
+        if(photo!=null)await prefs.setString('coss_profile_photo',photo!);
+        setState((){
+          cossProfileName=name.text.trim();
+          cossProfilePts=pts.text.trim();
+          cossProfilePhoto=photo;
+          applyCossProfile();
+        });
+        await save();
+      }
+    } finally {
+      name.dispose();
+      pts.dispose();
+    }
+  }
+  Widget cossProfilePanel()=>Container(
+    margin:const EdgeInsets.symmetric(vertical:10),
+    padding:const EdgeInsets.all(14),
+    decoration:BoxDecoration(color:const Color(0xff111b21),border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(16)),
+    child:Listener(
+      onPointerDown:(_){profileHold?.cancel();profileHold=Timer(const Duration(seconds:3),(){profileHold=null;if(mounted)unawaited(editCossProfile());});},
+      onPointerUp:(_){profileHold?.cancel();profileHold=null;},
+      onPointerCancel:(_){profileHold?.cancel();profileHold=null;},
+      child:Row(children:[
+        if(cossProfilePhoto!=null && File(cossProfilePhoto!).existsSync()) CircleAvatar(radius:28,backgroundImage:FileImage(File(cossProfilePhoto!)))
+        else const CircleAvatar(radius:28,backgroundColor:Color(0xffd8a93b),child:Icon(Icons.person,color:Colors.black)),
+        const SizedBox(width:12),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('1. COSS NAME & PTS',style:TextStyle(color:Color(0xffffd580),fontWeight:FontWeight.bold)),
+          Text(cossProfileName.isEmpty?'Set up your COSS profile':cossProfileName,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold)),
+          Text(cossProfilePts.isEmpty?'PTS number required':'PTS: $cossProfilePts',style:const TextStyle(color:Colors.white70)),
+          const Text('Hold 3 seconds to edit profile',style:TextStyle(color:Colors.white54,fontSize:11)),
+        ])),
+      ])));
 
   String keyFor(int i,int j) => '$i:$j';
 
@@ -261,6 +362,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       controllers.clear();
       notes.clear();
       crossed.clear();
+      applyCossProfile();
       startTime=DateTime.now();
 
       for (final oldPath in oldPaths.whereType<String>()) {
@@ -352,6 +454,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       } catch (_) {}
     }
     startTime??=DateTime.now();
+    if(!widget.trainingExample) await loadCossProfile();
     for(final entry in notes.entries){controllers[entry.key]=TextEditingController(text:entry.value);}
     if(mounted)setState(()=>loaded=true);
   }
@@ -691,6 +794,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   }
   Widget field(int i,int j) {
     final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
+    if(i==0 && j==0) return const SizedBox.shrink();
     // Selection-only for standard briefing checks; site-specific data stays editable.
     const manualFields=<String>{
       '0:0','0:1','0:2','0:3','0:4','0:5',
@@ -759,6 +863,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       },
         icon:Icon(preview?Icons.edit:Icons.article),label:Text(preview?'Back to Edit':'ENTER – Written Briefing')))));
   Widget buildEditor()=>ListView(padding:const EdgeInsets.all(12),children:[
+    if(!widget.trainingExample) cossProfilePanel(),
     startTimePanel(),
     Align(alignment:Alignment.centerRight,child:Image.asset('assets/think_atlas.gif', width: 64, height: 42, semanticLabel: 'Think Atlas')),
     SizedBox(height:138,child:ClipRRect(borderRadius:BorderRadius.circular(16),child:Image.asset(
