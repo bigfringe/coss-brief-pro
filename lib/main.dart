@@ -790,17 +790,32 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   Widget field(int i,int j) {
     final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
     if(i==0 && j==0) return const SizedBox.shrink();
-    if(k=='6:8') return Padding(
-      padding:const EdgeInsets.symmetric(vertical:8),
-      child:TextFormField(
-        key:const ValueKey('mandatory-eco-phone'),
-        controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??notes['0:8']??'')),
-        keyboardType:TextInputType.phone,
-        style:const TextStyle(color:Colors.black),
-        decoration:const InputDecoration(labelText:'ECO contact number (required)'),
-        onChanged:(value){notes[k]=value;crossed.remove(k);save();},
-      ),
-    );
+    if(k=='6:8') {
+      final missing=(notes[k]??notes['0:8']??'').replaceAll(RegExp(r'[^0-9]'),'').isEmpty;
+      return Padding(
+        padding:const EdgeInsets.symmetric(vertical:8),
+        child:StreamBuilder<int>(
+          stream:missing?Stream<int>.periodic(const Duration(milliseconds:700),(i)=>i):null,
+          builder:(context,snapshot){
+            final bright=missing && (snapshot.data??0).isEven;
+            final color=missing?(bright?Colors.red:const Color(0xff9e2020)):const Color(0xffd8a93b);
+            return TextFormField(
+              key:const ValueKey('mandatory-eco-phone'),
+              controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??notes['0:8']??'')),
+              keyboardType:TextInputType.phone,
+              style:const TextStyle(color:Colors.black),
+              decoration:InputDecoration(
+                labelText:'ECO contact number (required)',
+                labelStyle:TextStyle(color:missing?const Color(0xffb00020):Colors.black,fontWeight:FontWeight.bold),
+                enabledBorder:OutlineInputBorder(borderSide:BorderSide(color:color,width:missing?3:2),borderRadius:BorderRadius.circular(12)),
+                focusedBorder:OutlineInputBorder(borderSide:BorderSide(color:color,width:3),borderRadius:BorderRadius.circular(12)),
+              ),
+              onChanged:(value){setState((){notes[k]=value;crossed.remove(k);});save();},
+            );
+          },
+        ),
+      );
+    }
     // Selection-only for standard briefing checks; site-specific data stays editable.
     const manualFields=<String>{
       '0:0','0:1','0:2','0:3','0:4','0:5','0:6','6:7','6:8',
