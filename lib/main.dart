@@ -22,7 +22,7 @@ const headings = <String>[
   'Monitoring and Changes','Worksite Clearance','Handback and Sign-Off'
 ];
 const options = <List<String>>[
-  ['COSS name and PTS number','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other'],
+  ['COSS name and PTS number','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other','COSS contact number','ECO name','ECO contact number'],
   ['ELR','Start mileage','Finish mileage','Access Point / Egress Point','Work description','Other','Blocked lines at site','Open lines at site'],
   ['Possession','Line blockage','Other authorised arrangement','Other','Line Block Authority Number'],
   ['Protection limits','Reference','Adjacent lines','Other'],
@@ -792,7 +792,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(i==0 && j==0) return const SizedBox.shrink();
     // Selection-only for standard briefing checks; site-specific data stays editable.
     const manualFields=<String>{
-      '0:0','0:1','0:2','0:3','0:4','0:5',
+      '0:0','0:1','0:2','0:3','0:4','0:5','0:6','0:7','0:8',
       '1:0','1:1','1:2','1:3','1:5',
       '2:2','2:3','2:4','3:1','3:3',
       '4:0','4:1','4:4',
@@ -910,7 +910,17 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       ]));
     if(!mounted || mode==null)return;
     final offline = 'Hello everyone. I’ll run through the recorded briefing arrangements.\n\n$source\n\nPlease ask about anything that is unclear before work starts.';
-    final shortBrief = compact.join('\n\n');
+    final emergency = <String>[];
+    for(final i in [10,11]){
+      emergency.add(headings[i].toUpperCase());
+      for(var j=0;j<options[i].length;j++){
+        final k=keyFor(i,j);
+        final value=contactValue(k);
+        final extra=(notes['extra:$k']??'').trim();
+        emergency.add('${options[i][j]}: ${value=='Not entered'?'Not recorded — verify before work':value}${extra.isEmpty||crossed.contains(k)?'':' — $extra'}');
+      }
+    }
+    final shortBrief = [...compact, ...emergency].join('\n\n');
     var usedOffline = mode=='offline' || mode=='short';
     final enhancement = () async {
       if(mode=='short')return shortBrief;
@@ -941,7 +951,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             premiumBriefingHeader(mode=='short'?'SHORT COSS BRIEFING':'AI-ENHANCED COSS BRIEFING'),
             const SizedBox(height:14),
             Text(mode=='short'?'SHORT BRIEFING — REVIEW REQUIRED':usedOffline?'OFFLINE BRIEFING — REVIEW REQUIRED':'UNVERIFIED AI DRAFT — NOT AUTHORITY TO WORK',style:const TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
-            SelectableText(snapshot.data!),
+            Container(width:double.infinity,padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40)),borderRadius:BorderRadius.circular(10)),child:SelectableText(snapshot.data!,style:const TextStyle(color:Colors.black,fontSize:16,height:1.5))),
             const Divider(),
             const Text('ORIGINAL RECORDED INFORMATION'),
             SelectableText(source),
@@ -1002,6 +1012,19 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     ]);
   }
 
+  String contactValue(String key) {
+    final value=(notes[key]??'').trim();
+    return crossed.contains(key)||value.isEmpty?'Not entered':value;
+  }
+  Widget contactColumn(String title,List<String> values,{bool divider=false}) => Container(
+    padding:const EdgeInsets.all(8),
+    decoration:BoxDecoration(border:divider?const Border(left:BorderSide(color:Color(0xffc49a40))):null),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(title,style:const TextStyle(color:Color(0xff805b16),fontWeight:FontWeight.w900,fontSize:15)),
+      const SizedBox(height:6),
+      ...values.map((value)=>Padding(padding:const EdgeInsets.only(bottom:4),child:Text(value,style:const TextStyle(color:Colors.black,fontSize:13)))),
+    ]),
+  );
   Widget premiumBriefingHeader(String kind) => Container(
     width:double.infinity,
     padding:const EdgeInsets.all(18),
@@ -1011,13 +1034,14 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       const Divider(color:Color(0xffc49a40),thickness:2),
       Text(kind,style:const TextStyle(color:Color(0xff956a1e),fontSize:22,fontWeight:FontWeight.bold)),
       const SizedBox(height:14),
-      Wrap(spacing:20,runSpacing:10,children:[
-        Text('COSS: ${notes['0:0']??'Not entered'}',style:const TextStyle(color:Colors.black)),
-        Text('ES: ${notes['0:1']??'Not entered'}',style:const TextStyle(color:Colors.black)),
-        Text('ES contact: ${notes['0:2']??'Not entered'}',style:const TextStyle(color:Colors.black)),
-        Text('ECO: ${notes['eco_name']??'Not entered'}',style:const TextStyle(color:Colors.black)),
-        Text('ECO contact: ${notes['eco_phone']??'Not entered'}',style:const TextStyle(color:Colors.black)),
-      ]),
+      Container(
+        decoration:BoxDecoration(border:Border.all(color:const Color(0xffc49a40)),borderRadius:BorderRadius.circular(8)),
+        child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Expanded(child:contactColumn('COSS', [contactValue('0:0'), 'Tel: ${contactValue('0:6')}'])),
+          Expanded(child:contactColumn('ES', [contactValue('0:1'), 'Tel: ${contactValue('0:2')}'], divider:true)),
+          Expanded(child:contactColumn('ECO', [contactValue('0:7'), 'Tel: ${contactValue('0:8')}'], divider:true)),
+        ]),
+      ),
       const SizedBox(height:10),
       Text('ELR: ${notes['1:0']??'—'}   |   Location: ${notes['1:3']??'—'}',style:const TextStyle(color:Colors.black87)),
     ]),
