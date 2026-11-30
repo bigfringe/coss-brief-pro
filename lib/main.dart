@@ -24,7 +24,7 @@ const headings = <String>[
 const options = <List<String>>[
   ['COSS name','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other'],
   ['ELR','Start mileage','Finish mileage','Access Point / Egress Point','Work description','Other','Blocked lines at site','Open lines at site'],
-  ['Possession','Line blockage','Other authorised arrangement','Other'],
+  ['Possession','Line blockage','Other authorised arrangement','Other','Line Block Authority Number'],
   ['Protection limits','Reference','Adjacent lines','Other'],
   ['Designated access','Designated egress','Walking route','Crossing point','Other'],
   ['Moving trains','Uneven ballast','Limited clearance','Noise','Poor visibility','Other'],
@@ -75,7 +75,8 @@ const trackIds = <String>[
 // Approved quick-choice categories. Site-specific information remains editable.
 const quickChoices = <String,List<String>>{
   '1:4':['Rail inspection','Track maintenance','Rail grinding','Rail lipping removal','Switch inspection','Track renewal','Other'],
-  '2:0':['Possession','Line blockage','Safeguarded worksite','Other authorised arrangement'],
+  '2:0':['Safeguarded possession','Separated possession','Single line possession'],
+  '2:1':['Line blockage without additional protection','Line blockage with additional protection'],
   '3:0':['ES MARKER BOARDS','Worksite limits confirmed','Protection limits to be verified'],
   '4:2':['Designated walking route','Cess walking route','Four-foot walking route','Authorised crossing point','Other'],
   '5:0':['Moving trains','Adjacent open line','On-track plant movements'],
@@ -632,6 +633,17 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       title:Text(label,style:const TextStyle(color:Color(0xFFFFEB3B),fontSize:21,fontWeight:FontWeight.w900)),
       subtitle:Text(selected.isEmpty?'Tap to select track IDs':selected.join(', ')),
       children:[
+        if(j==6) CheckboxListTile(
+          title:const Text('Total block safeguarded'),
+          value:selected.contains('Total block safeguarded'),
+          onChanged:(checked){
+            setState((){
+              if(checked==true){selected.add('Total block safeguarded');}
+              else{selected.remove('Total block safeguarded');}
+              notes[k]=selected.join(', ');
+            });
+            save();
+          }),
         ...trackIds.map((id)=>CheckboxListTile(
           title:Text(id),value:selected.contains(id),
           onChanged:(checked){
@@ -643,10 +655,10 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           })),
         Padding(padding:const EdgeInsets.all(12),child:TextFormField(
           key:ValueKey('extra-$k'),
-          initialValue:selected.where((id)=>!trackIds.contains(id)).join(', '),
+          initialValue:selected.where((id)=>!trackIds.contains(id) && id!='Total block safeguarded').join(', '),
           decoration:const InputDecoration(labelText:'Other track IDs (comma-separated)'),
           onChanged:(value){
-            final known=selected.where(trackIds.contains).toList();
+            final known=selected.where((id)=>trackIds.contains(id) || id=='Total block safeguarded').toList();
             final extra=value.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty);
             setState(()=>notes[k]=[...known,...extra].join(', '));
             save();
