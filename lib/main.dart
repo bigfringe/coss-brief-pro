@@ -938,6 +938,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
               : 'Local AI unavailable on this device. Your original briefing is unchanged.');
           }
           return SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            premiumBriefingHeader(mode=='short'?'SHORT COSS BRIEFING':'AI-ENHANCED COSS BRIEFING'),
+            const SizedBox(height:14),
             Text(mode=='short'?'SHORT BRIEFING — REVIEW REQUIRED':usedOffline?'OFFLINE BRIEFING — REVIEW REQUIRED':'UNVERIFIED AI DRAFT — NOT AUTHORITY TO WORK',style:const TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
             SelectableText(snapshot.data!),
             const Divider(),
@@ -1000,7 +1002,28 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     ]);
   }
 
+  Widget premiumBriefingHeader(String kind) => Container(
+    width:double.infinity,
+    padding:const EdgeInsets.all(18),
+    decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40),width:2),borderRadius:BorderRadius.circular(14)),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.center,children:[
+      const Text('THINK ATLAS',style:TextStyle(color:Colors.black,fontSize:26,fontWeight:FontWeight.w900,letterSpacing:2)),
+      const Divider(color:Color(0xffc49a40),thickness:2),
+      Text(kind,style:const TextStyle(color:Color(0xff956a1e),fontSize:22,fontWeight:FontWeight.bold)),
+      const SizedBox(height:14),
+      Wrap(spacing:20,runSpacing:10,children:[
+        Text('COSS: ${notes['0:0']??'Not entered'}',style:const TextStyle(color:Colors.black)),
+        Text('ES: ${notes['0:1']??'Not entered'}',style:const TextStyle(color:Colors.black)),
+        Text('ES contact: ${notes['0:2']??'Not entered'}',style:const TextStyle(color:Colors.black)),
+        Text('ECO: ${notes['eco_name']??'Not entered'}',style:const TextStyle(color:Colors.black)),
+        Text('ECO contact: ${notes['eco_phone']??'Not entered'}',style:const TextStyle(color:Colors.black)),
+      ]),
+      const SizedBox(height:10),
+      Text('ELR: ${notes['1:0']??'—'}   |   Location: ${notes['1:3']??'—'}',style:const TextStyle(color:Colors.black87)),
+    ]),
+  );
   Widget buildPreview()=>ListView(padding:const EdgeInsets.all(16),children:[
+    premiumBriefingHeader('COSS SAFETY BRIEFING'),
     _briefingDashboard(),
     const Text('COSS SAFETY BRIEFING – DRAFT',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:8),
@@ -1025,7 +1048,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       if(active.isEmpty)return const SizedBox.shrink();
       return Padding(padding:const EdgeInsets.only(top:16),child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:const Color(0xFFFFEB3B),borderRadius:BorderRadius.circular(6)),child:Text('${i+1}. ${headings[i]}',style:const TextStyle(color:Colors.black,fontSize:20,fontWeight:FontWeight.w900))),
+          Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:const Color(0xff111b21),border:Border.all(color:const Color(0xffc49a40)),borderRadius:BorderRadius.circular(8)),child:Text('${i+1}. ${headings[i]}',style:const TextStyle(color:Color(0xffffd580),fontSize:20,fontWeight:FontWeight.w900))),
           const SizedBox(height:6),
           Text(active.join('; ')),
         ]));
