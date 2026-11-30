@@ -15,7 +15,7 @@ void main() => runApp(const CossApp());
 
 const headings = <String>[
   'Introduction and Personnel','Work Location and Details','Safe System of Work',
-  'Protection Arrangements','Access and Egress','Site Hazards and Risks',
+  'Protection Arrangements','Route to Site','Site Hazards and Risks',
   'Electrification','Plant and Equipment','Personal Protective Equipment',
   'Environmental Conditions','Emergency Arrangements','First Aid and Welfare',
   'Communications','Briefing Confirmation','Authority to Start Work',
@@ -26,12 +26,12 @@ const options = <List<String>>[
   ['ELR','Start mileage','Finish mileage','Access Point / Egress Point','Work description','Other','Blocked lines at site','Open lines at site'],
   ['Possession','Line blockage','Other authorised arrangement','Other'],
   ['Protection limits','Reference','Adjacent lines','Other'],
-  ['Designated access','Designated egress','Walking route','Crossing point','Other'],
+  ['Route details','Additional route information','Walking route','Crossing point','Other'],
   ['Moving trains','Uneven ballast','Limited clearance','Noise','Poor visibility','Other'],
-  ['25,000 V overhead line equipment','Nine-foot rule: verify applicability against current rules','DC third rail','DC fourth rail','Isolation arrangements','Return current / bonding','Other'],
-  ['RRV','On-track machine','MEWP','Excavator','Rail grinder','Rail saw','Impact wrench','Generator','Lighting tower','Hand tools','Other'],
-  ['High-visibility clothing','Safety footwear','Helmet','Gloves','Eye protection','Hearing protection','Other'],
-  ['Rain','Snow / ice','Wind','Fog','Poor lighting','Other'],
+  ['Electrical arrangements','Additional details'],
+  ['Plant and equipment selection','Additional details'],
+  ['PPE selection','Other'],
+  ['Environmental conditions','Additional precautions'],
   ['Emergency contact','Emergency access','Meeting point','Evacuation route','Other'],
   ['First aider','First aid kit','Hospital','Welfare','Other'],
   ['Mobile phone','Railway radio','Face-to-face','Communication failure','Other'],
@@ -225,6 +225,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       controllers.clear();
       notes.clear();
       crossed.clear();
+      for(var i=0;i<options.length;i++){
+        for(var j=0;j<options[i].length;j++){crossed.add(keyFor(i,j));}
+      }
       workStartedAt = null;
       offSiteAt = null;
 
@@ -316,6 +319,14 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           diagramPaths[0] = data['diagramPath'] as String?;
         }
       } catch (_) {}
+    }
+    // Fresh and legacy drafts show no ticks unless an option has saved content.
+    // Preserve previous deliberate exclusions and entered values.
+    for(var i=0;i<options.length;i++){
+      for(var j=0;j<options[i].length;j++){
+        final k=keyFor(i,j);
+        if((notes[k]??'').trim().isEmpty) crossed.add(k);
+      }
     }
     for(final entry in notes.entries){controllers[entry.key]=TextEditingController(text:entry.value);}
     if(mounted)setState(()=>loaded=true);
@@ -620,17 +631,51 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           }))
       ]));
   }
+  // Approved quick-choice menus. These are collapsed until tapped, and start
+  // with NO selections. Multiple choices are supported where applicable.
+  List<String>? quickChoices(int i,int j) {
+    const choices=<String,List<String>>{
+      '1:4':['Track inspection','S&C inspection','Rail grinding','Rail changing','Rail defect inspection','Ultrasonic testing','Track maintenance','S&C maintenance','Track patrolling','Vegetation clearance','Surveying','Other'],
+      '2:0':['Safeguarded possession','Separated possession','Single line possession'],
+      '2:1':['Line blockage without additional protection','Line blockage with additional protection'],
+      '4:2':['Designated walking route','Up cess','Down cess','Within blocked lines','Other'],
+      '4:3':['No crossing required','Designated crossing point','Other authorised crossing arrangement'],
+      '6:0':['Non-electrified area','25,000 V OLE','Nine-foot rule (verify applicability)','DC third rail','Permits are on my person','Other'],
+      '7:0':['RRV','On-track machine','MEWP (Mobile Elevating Work Platform)','Excavator','Rail grinder','Rail saw','Impact wrench','Generator','Lighting tower','Hand tools','Other'],
+      '8:0':['All PPE required','Air-fed mask','Anti-vibration gloves','Other'],
+      '9:0':['Dry / clear','Rain','Snow / ice','Strong winds','Fog','Poor lighting','Extreme heat','Flooding','Other'],
+    };
+    return choices[keyFor(i,j)];
+  }
   Widget field(int i,int j) {
-    final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
+    final k=keyFor(i,j), label=options[i][j], selected=!crossed.contains(k);
+    final choices=quickChoices(i,j);
+    if(choices!=null) {
+      final chosen=(notes[k]??'').split(' | ').where((v)=>v.trim().isNotEmpty).toSet();
+      return Padding(padding:const EdgeInsets.symmetric(vertical:5),child:ExpansionTile(
+        key:ValueKey('choices-$k'),title:Text(label,style:const TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
+        subtitle:Text(chosen.isEmpty?'Tap to choose — nothing selected':chosen.join(', ')),
+        children:choices.map((choice)=>CheckboxListTile(
+          title:Text(choice),value:chosen.contains(choice),
+          activeColor:Colors.green,checkColor:Colors.black,
+          onChanged:(checked){
+            setState((){
+              if(checked==true){chosen.add(choice);}else{chosen.remove(choice);}
+              notes[k]=choices.where(chosen.contains).join(' | ');
+              if(chosen.isEmpty){crossed.add(k);}else{crossed.remove(k);}
+            });
+            save();
+          })).toList()));
+    }
     return Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
-        IconButton(tooltip:excluded?'Select option':'Deselect option',
-          onPressed:(){setState((){if(excluded){crossed.remove(k);}else{crossed.add(k);}});save();},
-          icon:Icon(excluded?Icons.check_box_outline_blank:Icons.check_box,color:excluded?Colors.white54:Colors.greenAccent)),
+        IconButton(tooltip:selected?'Deselect option':'Select option',
+          onPressed:(){setState((){if(selected){crossed.add(k);}else{crossed.remove(k);}});save();},
+          icon:Icon(selected?Icons.check_box:Icons.check_box_outline_blank,color:selected?Colors.greenAccent:Colors.white54)),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(label,style:TextStyle(color:excluded?Colors.white70:Colors.amber,fontWeight:excluded?FontWeight.normal:FontWeight.bold)),
-          if(!excluded) TextFormField(key:ValueKey('field-$k'),controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??'')),
-            maxLines:null,decoration:InputDecoration(hintText:label=='Other'?'Enter other details':'Write details alongside this item',isDense:true),
+          Text(label,style:TextStyle(color:selected?Colors.amber:Colors.white70,fontWeight:selected?FontWeight.bold:FontWeight.normal)),
+          if(selected) TextFormField(key:ValueKey('field-$k'),controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??'')),
+            maxLines:null,decoration:InputDecoration(hintText:label=='Other'?'Enter other details':'Enter verified details',isDense:true),
             onChanged:(v){notes[k]=v;save();})
         ]))
       ]));
