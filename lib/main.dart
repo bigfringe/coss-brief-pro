@@ -683,14 +683,41 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
               });
               save();
             })).toList())),
-      const SizedBox(height:6),
-      TextFormField(key:ValueKey('extra-choice-$k'),style:const TextStyle(color:Colors.black),
+      if(choices.contains('Other')) const SizedBox(height:6),
+      if(choices.contains('Other')) TextFormField(key:ValueKey('extra-choice-$k'),style:const TextStyle(color:Colors.black),
         decoration:const InputDecoration(hintText:'Other / site-specific details (optional)',isDense:true),
         onChanged:(value){notes['extra:$k']=value;save();}),
     ]);
   }
   Widget field(int i,int j) {
     final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
+    // Selection-only for standard briefing checks; site-specific data stays editable.
+    const manualFields=<String>{
+      '0:0','0:1','0:2','0:3','0:4','0:5',
+      '1:0','1:1','1:2','1:3','1:5',
+      '2:2','2:3','2:4','3:1','3:3',
+      '4:0','4:1','4:4',
+      '10:0','10:1','10:2','10:3','10:4',
+      '11:0','11:1','11:2','11:3','11:4',
+      '14:2','16:0','17:0','17:1','17:3',
+    };
+    if(!manualFields.contains(k) && !quickChoices.containsKey(k)) {
+      return Padding(padding:const EdgeInsets.symmetric(vertical:4),
+        child:Container(
+          decoration:BoxDecoration(color:Colors.white,
+            border:Border.all(color:const Color(0xffd8a93b),width:2),
+            borderRadius:BorderRadius.circular(12)),
+          child:CheckboxListTile(
+            title:Text(label,style:const TextStyle(color:Colors.black,fontWeight:FontWeight.w600)),
+            value:!excluded,activeColor:const Color(0xffd8a93b),checkColor:Colors.black,
+            onChanged:(value){
+              setState((){
+                if(value==true){crossed.remove(k);notes[k]=label;}
+                else{crossed.add(k);notes.remove(k);}
+              });
+              save();
+            })));
+    }
     return Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
         IconButton(tooltip:excluded?'Restore item':'Cross out item',
