@@ -72,6 +72,35 @@ const trackIds = <String>[
   '3900 — Bi-directional Siding'
 ];
 
+// Approved quick-choice categories. Site-specific information remains editable.
+const quickChoices = <String,List<String>>{
+  '1:4':['Rail inspection','Track maintenance','Rail grinding','Rail lipping removal','Switch inspection','Track renewal','Other'],
+  '2:0':['Possession','Line blockage','Safeguarded worksite','Other authorised arrangement'],
+  '3:0':['ES MARKER BOARDS','Worksite limits confirmed','Protection limits to be verified'],
+  '4:2':['Designated walking route','Cess walking route','Four-foot walking route','Authorised crossing point','Other'],
+  '5:0':['Moving trains','Adjacent open line','On-track plant movements'],
+  '5:1':['Uneven ballast','Slips, trips and falls','Wet or slippery surfaces'],
+  '5:2':['Limited clearance','Restricted access','Obstructions'],
+  '5:3':['Noise','Machinery noise','Hearing protection required'],
+  '5:4':['Poor visibility','Low light','Obscured sighting'],
+  '5:5':['Manual handling','Sharp edges','Flying debris','Hot work','Welding flash','Dust','Other'],
+  '6:0':['25,000 V overhead line equipment (OLE)'],
+  '6:1':['Nine-foot rule (where applicable)'],
+  '6:2':['DC third rail'],
+  '6:3':['DC fourth rail'],
+  '6:4':['Electrical isolation arrangements','Isolation reference / permit number'],
+  '6:5':['Return current / bonding'],
+  '6:6':['Other electrical hazards'],
+  '7:0':['RRV'],'7:1':['On-track machine'],'7:2':['MEWP'],'7:3':['Excavator'],
+  '7:4':['Rail grinder'],'7:5':['Rail saw'],'7:6':['Impact wrench'],'7:7':['Generator'],
+  '7:8':['Lighting tower'],'7:9':['Hand tools'],'7:10':['Lipping machine','Other'],
+  '8:0':['High-visibility clothing'],'8:1':['Safety footwear'],'8:2':['Helmet'],
+  '8:3':['Gloves'],'8:4':['Eye protection'],'8:5':['Hearing protection'],
+  '8:6':['Respiratory protection','Other'],
+  '9:0':['Rain','Wet conditions'],'9:1':['Snow','Ice','Slippery surfaces'],
+  '9:2':['Strong wind'],'9:3':['Fog','Reduced visibility'],
+  '9:4':['Poor lighting','Darkness'],'9:5':['Heat','Cold','Other'],
+};
 class CossApp extends StatelessWidget {
   const CossApp({super.key});
   @override Widget build(BuildContext context) => MaterialApp(
@@ -624,6 +653,30 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           }))
       ]));
   }
+  Widget quickChoiceField(String k,String label) {
+    final choices=quickChoices[k]!;
+    final current=(notes[k]??'').split(', ').where((v)=>v.trim().isNotEmpty).toSet();
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Container(decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),
+        child:ExpansionTile(iconColor:const Color(0xffad812c),collapsedIconColor:const Color(0xffad812c),
+          title:Text(current.isEmpty?'Select $label':current.join(', '),style:const TextStyle(color:Colors.black,fontWeight:FontWeight.w600,fontSize:16)),
+          children:choices.map((choice)=>CheckboxListTile(
+            tileColor:Colors.white,checkColor:Colors.black,activeColor:const Color(0xffd8a93b),
+            title:Text(choice,style:const TextStyle(color:Colors.black)),
+            value:current.contains(choice),onChanged:(checked){
+              setState((){
+                if(checked==true){current.add(choice);}else{current.remove(choice);}
+                notes[k]=current.join(', ');
+                controllers[k]?.text=notes[k]!;
+              });
+              save();
+            })).toList())),
+      const SizedBox(height:6),
+      TextFormField(key:ValueKey('extra-choice-$k'),style:const TextStyle(color:Colors.black),
+        decoration:const InputDecoration(hintText:'Other / site-specific details (optional)',isDense:true),
+        onChanged:(value){notes['extra:$k']=value;save();}),
+    ]);
+  }
   Widget field(int i,int j) {
     final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
     return Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(
@@ -633,7 +686,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           icon:Icon(excluded?Icons.cancel:Icons.circle_outlined,color:excluded?Colors.redAccent:Colors.amber)),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(label,style:TextStyle(decoration:excluded?TextDecoration.lineThrough:null)),
-          if(!excluded) TextFormField(style:const TextStyle(color:Colors.black),key:ValueKey('field-$k'),controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??'')),
+          if(!excluded && quickChoices.containsKey(k)) quickChoiceField(k,label),
+           if(!excluded && !quickChoices.containsKey(k)) TextFormField(style:const TextStyle(color:Colors.black),key:ValueKey('field-$k'),controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??'')),
             maxLines:null,decoration:InputDecoration(hintText:label=='Other'?'Enter other details':'Write details alongside this item',isDense:true),
             onChanged:(v){notes[k]=v;save();})
         ]))
