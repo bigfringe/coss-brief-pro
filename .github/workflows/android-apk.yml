@@ -23,6 +23,18 @@ jobs:
           cp native_ai/MainActivity.kt android/app/src/main/kotlin/uk/co/cossbriefpro/coss_brief_pro/MainActivity.kt
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = maxOf(26, flutter.minSdkVersion)/' android/app/build.gradle.kts
           printf '\ndependencies { implementation("com.google.mlkit:genai-prompt:1.0.0-beta4") }\n' >> android/app/build.gradle.kts
+      - name: Verify stable Android app identity and update version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('android/app/build.gradle.kts')
+          s=p.read_text()
+          expected='uk.co.cossbriefpro.coss_brief_pro'
+          assert re.search(r'applicationId\s*=\s*"' + re.escape(expected) + r'"',s), 'Android package ID changed: existing installs would not update'
+          p.write_text(s)
+          print('Verified stable application ID:', expected)
+          PY
       - name: Get dependencies
         run: flutter pub get
       - name: Generate Android launcher icon
