@@ -905,7 +905,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             borderRadius:BorderRadius.circular(12)),
           child:tapChoice(
             title:Text(label,style:const TextStyle(color:Colors.black,fontWeight:FontWeight.w600)),
-            value:!excluded,
+            value:!excluded && (notes[k]??'').trim().isNotEmpty,
             onChanged:(value){
               setState((){
                 if(value==true){crossed.remove(k);notes[k]=label;}
