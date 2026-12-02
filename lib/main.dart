@@ -818,6 +818,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       final open=(notes['1:7']??'').split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toSet();
       return Scaffold(appBar:AppBar(title:const Text('Track selection')),body:Column(children:[
         Padding(padding:const EdgeInsets.all(12),child:SegmentedButton<int>(segments:const [ButtonSegment(value:6,label:Text('Blocked lines')),ButtonSegment(value:7,label:Text('Open lines'))],selected:{trackMode},onSelectionChanged:(v)=>refresh(()=>trackMode=v.first))),
+        if(trackMode==7) Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:tapChoice(title:const Text('All other lines open'),value:open.contains('All other lines open'),onChanged:(checked){refresh((){if(checked==true){open.add('All other lines open');}else{open.remove('All other lines open');}notes['1:7']=open.join(', ');crossed.remove('1:7');});save();})),
         Expanded(child:GridView.builder(padding:const EdgeInsets.all(12),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:230,mainAxisExtent:68,crossAxisSpacing:8,mainAxisSpacing:8),itemCount:trackIds.length,itemBuilder:(ctx,index){
           final id=trackIds[index];final active=trackMode==6?blocked:open;final other=trackMode==6?open:blocked;final chosen=active.contains(id);
           return Material(color:chosen?const Color(0xffead29a):Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10),side:const BorderSide(color:Color(0xffd8a93b))),clipBehavior:Clip.antiAlias,child:InkWell(onTap:() {
@@ -859,40 +860,12 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   Widget field(int i,int j) {
     final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
     if((i==0 && (j==0||j==6)) || (i==3 && (j==1||j==2))) return const SizedBox.shrink();
-    if(k=='0:8') {
-      final missing=(notes[k]??notes['6:8']??'').replaceAll(RegExp(r'[^0-9]'),'').isEmpty;
-      return Padding(
-        padding:const EdgeInsets.symmetric(vertical:8),
-        child:StreamBuilder<int>(
-          stream:missing?Stream<int>.periodic(const Duration(milliseconds:700),(i)=>i):null,
-          builder:(context,snapshot){
-            final bright=missing && (snapshot.data??0).isEven;
-            final color=missing?(bright?Colors.red:const Color(0xff9e2020)):const Color(0xffd8a93b);
-            return TextFormField(
-              key:const ValueKey('eco-phone'),
-              controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??notes['6:8']??'')),
-              keyboardType:TextInputType.phone,
-              style:const TextStyle(color:Colors.black),
-              decoration:InputDecoration(
-                hintText:'Enter ECO contact number',
-                 labelText:'ECO contact number (if available)',
-                 floatingLabelBehavior:FloatingLabelBehavior.always,
-                labelStyle:TextStyle(color:missing?const Color(0xffb00020):Colors.black,fontWeight:FontWeight.bold),
-                enabledBorder:OutlineInputBorder(borderSide:BorderSide(color:color,width:missing?3:2),borderRadius:BorderRadius.circular(12)),
-                focusedBorder:OutlineInputBorder(borderSide:BorderSide(color:color,width:3),borderRadius:BorderRadius.circular(12)),
-              ),
-              onChanged:(value){setState((){notes[k]=value;crossed.remove(k);});save();},
-            );
-          },
-        ),
-      );
-    }
     // Selection-only for standard briefing checks; site-specific data stays editable.
     const manualFields=<String>{
       '0:0','0:1','0:2','0:3','0:4','0:5','0:6','0:7','0:8',
       '1:0','1:1','1:2','1:3','1:5',
       '2:2','2:3','2:4','3:1','3:3',
-      '4:0','4:1','4:4',
+      '4:0','4:1','4:3','4:4',
       '10:0','10:1','10:2','10:3','10:4',
       '11:0','11:1','11:2','11:3','11:4',
       '14:2','16:0','17:0','17:1','17:3',
@@ -945,10 +918,10 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           onPressed:(){setState((){if(excluded){crossed.remove(k);}else{crossed.add(k);}});save();},
           icon:Icon(excluded?Icons.cancel:Icons.circle_outlined,color:excluded?Colors.redAccent:Colors.amber)),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(label,style:TextStyle(decoration:excluded?TextDecoration.lineThrough:null)),
+          Text(k=='0:8'?'ECO contact number (if available)':label,style:TextStyle(color:k=='0:8'?Colors.redAccent:null,decoration:excluded?TextDecoration.lineThrough:null)),
           if(!excluded && quickChoices.containsKey(k)) quickChoiceField(k,label),
            if(!excluded && !quickChoices.containsKey(k)) TextFormField(style:const TextStyle(color:Colors.black),key:ValueKey('field-$k'),controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??'')),
-            maxLines:null,decoration:InputDecoration(hintText:label=='Other'?'Enter other details':'Write details alongside this item',isDense:true),
+            maxLines:k=='0:8'?1:null,keyboardType:k=='0:8'?TextInputType.phone:null,decoration:InputDecoration(hintText:k=='0:8'?'Enter ECO contact number':k=='4:3'?'Enter crossing point details':label=='Other'?'Enter other details':'Write details alongside this item',isDense:true,enabledBorder:k=='0:8'?OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:const BorderSide(color:Colors.redAccent,width:2)):null,focusedBorder:k=='0:8'?OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:const BorderSide(color:Colors.redAccent,width:2)):null),
             onChanged:(v){notes[k]=v;save();})
         ]))
       ]));
