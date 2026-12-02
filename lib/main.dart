@@ -1066,10 +1066,10 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final v=value.trim();
     final e=extra.trim();
     final l=label.trim();
-    final norm=(String x)=>x.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'),' ').trim();
+    String norm(String x) => x.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
     String main;
     if(v.isEmpty || norm(v)==norm(l)) { main=l; }
-    else if(norm(v).startsWith(norm(l)+' ') || (l.startsWith('Nine-foot rule') && norm(v).contains('nine foot rule'))) { main=v; }
+    else if(norm(v).startsWith('${norm(l)} ') || (l.startsWith('Nine-foot rule') && norm(v).contains('nine foot rule'))) { main=v; }
     else if(l=='Rain' && norm(v)=='wet conditions') { main='Wet conditions'; }
     else { main='$l: $v'; }
     if(e.isNotEmpty && norm(e)!=norm(v) && norm(e)!=norm(main)) main='$main — $e';
@@ -1086,7 +1086,6 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         final v=(notes[k]??'').trim();
         if (!crossed.contains(k)&&v.isNotEmpty) {
           final extra=(notes['extra:$k']??'').trim();
-          final detail=extra.isEmpty?'':' — $extra';
           final label=k=='6:6'?'Other electrical hazards':options[i][j];
           original.add('${headings[i]} — ${briefingItem(label,v,extra)}');
           compact.add(briefingItem(label,v,extra));
