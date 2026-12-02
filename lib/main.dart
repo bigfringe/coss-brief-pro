@@ -171,19 +171,22 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
 
   String cossProfileName='';
   String cossProfilePts='';
+  String cossProfilePhone='';
   String? cossProfilePhoto;
   DateTime? startTime;
   Future<void> resetStartTime() async {
     final yes=await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Reset Start Time?'),content:const Text('Reset the briefing start time to now? All briefing information will be kept.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('CANCEL')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('YES, RESET TIME'))]));
     if(yes==true && mounted){setState(()=>startTime=DateTime.now());await save();}
   }
-  Widget startTimePanel()=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[const Text('BRIEFING START TIME',style:TextStyle(color:Colors.amber,fontSize:19,fontWeight:FontWeight.bold)),Text(startTime?.toLocal().toString().substring(0,16)??'Not started'),Listener(onPointerDown:(_){startHold?.cancel();startHold=Timer(const Duration(seconds:3),(){startHold=null;if(mounted)unawaited(resetStartTime());});},onPointerUp:(_){startHold?.cancel();startHold=null;},onPointerCancel:(_){startHold?.cancel();startHold=null;},child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),child:const Text('HOLD 3 SECONDS TO RESET TIME',style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold))))])));
+  String ukDateTime(DateTime value){final d=value.toLocal();String p(int n)=>n.toString().padLeft(2,'0');return '${p(d.day)}/${p(d.month)}/${d.year} ${p(d.hour)}:${p(d.minute)}';}
+  Widget startTimePanel()=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[const Text('BRIEFING START TIME',style:TextStyle(color:Colors.amber,fontSize:19,fontWeight:FontWeight.bold)),Text(startTime==null?'Not started':ukDateTime(startTime!)),Listener(onPointerDown:(_){startHold?.cancel();startHold=Timer(const Duration(seconds:3),(){startHold=null;if(mounted)unawaited(resetStartTime());});},onPointerUp:(_){startHold?.cancel();startHold=null;},onPointerCancel:(_){startHold?.cancel();startHold=null;},child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),child:const Text('HOLD 3 SECONDS TO RESET TIME',style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold))))])));
 
 
   Future<void> loadCossProfile() async {
     final prefs=await SharedPreferences.getInstance();
     cossProfileName=prefs.getString('coss_profile_name')??'';
     cossProfilePts=prefs.getString('coss_profile_pts')??'';
+    cossProfilePhone=prefs.getString('coss_profile_phone')??'';
     cossProfilePhoto=prefs.getString('coss_profile_photo');
     applyCossProfile();
     if(!widget.trainingExample && (cossProfileName.trim().isEmpty || cossProfilePts.trim().isEmpty)) {
@@ -196,11 +199,15 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(widget.trainingExample || cossProfileName.trim().isEmpty || cossProfilePts.trim().isEmpty) return;
     notes['0:0']='$cossProfileName — PTS $cossProfilePts';
     crossed.remove('0:0');
+    if(cossProfilePhone.isNotEmpty) notes['0:6']=cossProfilePhone;
+    crossed.remove('0:6');
+    crossed.addAll(['3:1','3:2']);
     controllers['0:0']?.text=notes['0:0']!;
   }
   Future<void> editCossProfile({bool requiredSetup=false}) async {
     final name=TextEditingController(text:cossProfileName);
     final pts=TextEditingController(text:cossProfilePts);
+    final phone=TextEditingController(text:cossProfilePhone);
     String? photo=cossProfilePhoto;
     try {
       final saved=await showDialog<bool>(
@@ -258,6 +265,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             const Align(alignment:Alignment.centerLeft,child:Text('PTS NUMBER',style:TextStyle(color:Color(0xffffd580),fontWeight:FontWeight.bold))),
             const SizedBox(height:6),
             TextField(controller:pts,style:const TextStyle(color:Colors.black),decoration:const InputDecoration(hintText:'Enter PTS number')),
+             const SizedBox(height:16),
+             const Align(alignment:Alignment.centerLeft,child:Text('COSS CONTACT NUMBER',style:TextStyle(color:Color(0xffffd580),fontWeight:FontWeight.bold))),
+             TextField(controller:phone,keyboardType:TextInputType.phone,style:const TextStyle(color:Colors.black),decoration:const InputDecoration(hintText:'Enter contact number')),
           ])),
           actions:[
             if(!requiredSetup) TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('CANCEL')),
@@ -274,10 +284,13 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         final prefs=await SharedPreferences.getInstance();
         await prefs.setString('coss_profile_name',name.text.trim());
         await prefs.setString('coss_profile_pts',pts.text.trim());
+        await prefs.setString('coss_profile_phone',phone.text.trim());
         if(photo!=null)await prefs.setString('coss_profile_photo',photo!);
         setState((){
           cossProfileName=name.text.trim();
           cossProfilePts=pts.text.trim();
+          cossProfilePhone=phone.text.trim();
+          notes['0:6']=cossProfilePhone;
           cossProfilePhoto=photo;
           applyCossProfile();
         });
@@ -288,6 +301,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       profileHold=null;
       name.dispose();
       pts.dispose();
+      phone.dispose();
     }
   }
   Widget cossProfilePanel()=>Container(
@@ -797,43 +811,28 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       )),
     );
   }
+  int trackMode=6;
+  Future<void> showTrackPage() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh){
+      final blocked=(notes['1:6']??'').split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toSet();
+      final open=(notes['1:7']??'').split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toSet();
+      return Scaffold(appBar:AppBar(title:const Text('Track selection')),body:Column(children:[
+        Padding(padding:const EdgeInsets.all(12),child:SegmentedButton<int>(segments:const [ButtonSegment(value:6,label:Text('Blocked lines')),ButtonSegment(value:7,label:Text('Open lines'))],selected:{trackMode},onSelectionChanged:(v)=>refresh(()=>trackMode=v.first))),
+        Expanded(child:GridView.builder(padding:const EdgeInsets.all(12),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:230,mainAxisExtent:68,crossAxisSpacing:8,mainAxisSpacing:8),itemCount:trackIds.length,itemBuilder:(ctx,index){
+          final id=trackIds[index];final active=trackMode==6?blocked:open;final other=trackMode==6?open:blocked;final chosen=active.contains(id);
+          return Material(color:chosen?const Color(0xffead29a):Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10),side:const BorderSide(color:Color(0xffd8a93b))),clipBehavior:Clip.antiAlias,child:InkWell(onTap:() {
+            refresh((){if(chosen){active.remove(id);}else{active.add(id);other.remove(id);}notes['1:6']=blocked.join(', ');notes['1:7']=open.join(', ');crossed.removeAll(['1:6','1:7']);});save();
+          },child:Padding(padding:const EdgeInsets.all(8),child:Row(children:[Expanded(child:Text(id,style:const TextStyle(color:Colors.black,fontWeight:FontWeight.w600))),Icon(chosen?Icons.check_circle:Icons.circle_outlined,color:const Color(0xff76551b),size:18)]))));
+        })),
+        SafeArea(child:Padding(padding:const EdgeInsets.all(12),child:FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Done'))))
+      ]));
+    })));
+    if(mounted)setState((){});
+    await save();
+  }
   Widget lineSelector(int j) {
-    final k=keyFor(1,j);
-    final label=options[1][j];
-    final selected=(notes[k]??'').split(',').map((s)=>s.trim()).where((s)=>s.isNotEmpty).toSet();
-    return subjectPanel(k, label, selected.isEmpty?'Tap to select track IDs':selected.join(', '), [
-        if(j==6) tapChoice(
-          title:const Text('Total block safeguarded'),
-          value:selected.contains('Total block safeguarded'),
-          onChanged:(checked){
-            setState((){
-              if(checked==true){selected.add('Total block safeguarded');}
-              else{selected.remove('Total block safeguarded');}
-              notes[k]=selected.join(', ');
-            });
-            save();
-          }),
-        ...trackIds.map((id)=>tapChoice(
-          title:Text(id),value:selected.contains(id),
-          onChanged:(checked){
-            setState((){
-              if(checked==true){selected.add(id);}else{selected.remove(id);}
-              notes[k]=selected.join(', ');
-            });
-            save();
-          })),
-        Padding(padding:const EdgeInsets.all(12),child:TextFormField(
-          key:ValueKey('extra-$k'),
-          style:const TextStyle(color:Colors.black),
-          initialValue:selected.where((id)=>!trackIds.contains(id) && id!='Total block safeguarded').join(', '),
-          decoration:const InputDecoration(labelText:'Other track IDs (comma-separated)'),
-          onChanged:(value){
-            final known=selected.where((id)=>trackIds.contains(id) || id=='Total block safeguarded').toList();
-            final extra=value.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty);
-            setState(()=>notes[k]=[...known,...extra].join(', '));
-            save();
-          }))
-      ]);
+    if(j==7)return const SizedBox.shrink();
+    return OutlinedButton(onPressed:showTrackPage,child:const Text('Select open / blocked track IDs'));
   }
   Widget quickChoiceField(String k,String label) {
     final choices=quickChoices[k]!;
@@ -859,7 +858,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   }
   Widget field(int i,int j) {
     final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
-    if(i==0 && j==0) return const SizedBox.shrink();
+    if((i==0 && (j==0||j==6)) || (i==3 && (j==1||j==2))) return const SizedBox.shrink();
     if(k=='0:8') {
       final missing=(notes[k]??notes['6:8']??'').replaceAll(RegExp(r'[^0-9]'),'').isEmpty;
       return Padding(
@@ -875,7 +874,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
               keyboardType:TextInputType.phone,
               style:const TextStyle(color:Colors.black),
               decoration:InputDecoration(
-                labelText:'ECO contact number (if available)',
+                hintText:'Enter ECO contact number',
+                 labelText:'ECO contact number (if available)',
+                 floatingLabelBehavior:FloatingLabelBehavior.always,
                 labelStyle:TextStyle(color:missing?const Color(0xffb00020):Colors.black,fontWeight:FontWeight.bold),
                 enabledBorder:OutlineInputBorder(borderSide:BorderSide(color:color,width:missing?3:2),borderRadius:BorderRadius.circular(12)),
                 focusedBorder:OutlineInputBorder(borderSide:BorderSide(color:color,width:3),borderRadius:BorderRadius.circular(12)),
