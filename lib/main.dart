@@ -166,12 +166,12 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(mounted)setState((){companyName=p.getString('companyName')??'';companyLogo=p.getString('companyLogo');});
   }
   Future<void> editBranding() async {
-    final name=TextEditingController(text:companyName);
+    String entered=companyName;
     String? logo=companyLogo;
     final accepted=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
       title:const Text('Optional company letterhead'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextField(controller:name,decoration:const InputDecoration(labelText:'Company name'),style:const TextStyle(color:Colors.black)),
+        TextFormField(initialValue:companyName,onChanged:(value)=>entered=value,decoration:const InputDecoration(labelText:'Company name'),style:const TextStyle(color:Colors.black)),
         if(logo!=null && File(logo!).existsSync()) Image.file(File(logo!),height:90,fit:BoxFit.contain),
         TextButton.icon(icon:const Icon(Icons.image),label:const Text('Replace with company logo'),onPressed:() async {
           final picked=await ImagePicker().pickImage(source:ImageSource.gallery,maxWidth:1600);
@@ -184,8 +184,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save'))],
     )));
-    final entered=name.text.trim();
-    name.dispose();
+    entered=entered.trim();
     if(accepted!=true || !mounted)return;
     final p=await SharedPreferences.getInstance();
     await p.setString('companyName',entered);
