@@ -140,12 +140,15 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   List<String?> diagramPaths = <String?>[null, null, null];
   List<BriefQuestion> safetyQuestions = <BriefQuestion>[];
   bool preview = false;
+  int briefingPage = 0;
+  bool reviewing = false;
+  final Set<int> skippedPages = <int>{};
   bool loaded = false;
   bool resetting = false;
   Timer? resetHoldTimer;
   Timer? startHold;
   Timer? profileHold;
-  final List<ExpansibleController> sectionControllers=List.generate(headings.length,(_)=>ExpansibleController());
+
   String cossProfileName='';
   String cossProfilePts='';
   String? cossProfilePhoto;
@@ -409,6 +412,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       setState(() {
         diagramPaths = <String?>[null, null, null];
         preview = false;
+        briefingPage = 0;
+        reviewing = false;
+        skippedPages.clear();
       });
       await save();
       if (!mounted) return;
@@ -938,52 +944,79 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       IconButton(tooltip:'Save Briefing',onPressed:loaded && !resetting?archiveBriefing:null,icon:const Icon(Icons.save_outlined))
     ]),
     body:!loaded?const Center(child:CircularProgressIndicator()):resetting?const Center(child:CircularProgressIndicator()):preview?buildPreview():buildEditor(),
-    bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(12),
-      child:FilledButton.icon(onPressed:() async {
-        final opening = !preview;
-        if (opening) {
-          final eco=(notes['0:8']??notes['6:8']??'').trim();
-          if(eco.isNotEmpty)notes['0:8']=eco;
-          crossed.remove('0:8');
-          unawaited(playBriefingHorn());
-          setState(() {
-            safetyQuestions=generateSafetyQuestions();
-            preview=true;
-          });
-        } else {
-          setState(() {
-            preview=false;
-          });
-        }
-        await save();
-      },
-        icon:Icon(preview?Icons.edit:Icons.article),label:Text(preview?'Back to Edit':'ENTER – Written Briefing')))));
-  Widget buildEditor()=>ListView(padding:const EdgeInsets.all(12),children:[
-    if(!widget.trainingExample) cossProfilePanel(),
-    startTimePanel(),
-    Align(alignment:Alignment.centerRight,child:Image.asset('assets/think_atlas.gif', width: 64, height: 42, semanticLabel: 'Think Atlas')),
-    SizedBox(height:138,child:ClipRRect(borderRadius:BorderRadius.circular(16),child:Image.asset(
-      'Screenshot_20261031_104232_com_openai_chatgpt_MainActivity_edit_903578487073645.jpg',
-      width:double.infinity,fit:BoxFit.cover,alignment:Alignment.center,
-      errorBuilder:(context,error,stackTrace)=>const Center(child:Text('Train image unavailable'))))),
-    const Padding(padding:EdgeInsets.symmetric(vertical:8,horizontal:4),child:Text(
-      'Draft briefing only — verify safety arrangements before work.',
-      style:TextStyle(fontSize:12,color:Colors.amber))),
-    if(widget.trainingExample) const Text('EXAMPLE BRIEFING',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)) else FilledButton.icon(onPressed:openExampleBrief,icon:const Icon(Icons.school),label:const Text('LOAD EXAMPLE BRIEF')),
-    ...List.generate(headings.length,(i)=>Card(child:ExpansionTile(
-      controller:sectionControllers[i],
-      onExpansionChanged:(expanded){
-        if(expanded){
-          for(var j=0;j<sectionControllers.length;j++){
-            if(j!=i) sectionControllers[j].collapse();
-          }
-        }
-      },
-      title:Text('${i+1}. ${headings[i]}', style:const TextStyle(color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w900)),
-      children:[Padding(padding:const EdgeInsets.all(12),child:Column(
-        children:(i==0 ? <int>[0,6,1,2,3,4,7,8,5] : i==1 ? <int>[0,6,7,1,2,3,4,5] : List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1 && (j==6 || j==7))?lineSelector(j):field(i,j)).toList()))]))),
-    if(!widget.trainingExample) diagramPanel()
-  ]);
+    bottomNavigationBar:!loaded || resetting ? null : SafeArea(child:Padding(padding:const EdgeInsets.all(12),child:buildNavigation())));
+  Future<void> movePage(int page, {bool skip=false}) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState((){
+      if(skip && briefingPage<headings.length) skippedPages.add(briefingPage);
+      else skippedPages.remove(briefingPage);
+      briefingPage=page.clamp(0,headings.length).toInt();
+      reviewing=briefingPage==headings.length;
+    });
+    await save();
+  }
+  Future<void> openWrittenBriefing() async {
+    final eco=(notes['0:8']??notes['6:8']??'').trim();
+    if(eco.isNotEmpty)notes['0:8']=eco;
+    crossed.remove('0:8');
+    unawaited(playBriefingHorn());
+    setState((){safetyQuestions=generateSafetyQuestions();preview=true;});
+    await save();
+  }
+  Widget buildNavigation(){
+    if(preview)return Row(children:[
+      Expanded(child:OutlinedButton.icon(onPressed:(){setState((){preview=false;reviewing=true;briefingPage=headings.length;});},icon:const Icon(Icons.edit),label:const Text('Edit'))),
+      const SizedBox(width:8),
+      Expanded(child:FilledButton.icon(onPressed:archiveBriefing,icon:const Icon(Icons.save),label:const Text('Save brief'))),
+    ]);
+    if(reviewing)return Row(children:[
+      Expanded(child:OutlinedButton(onPressed:()=>movePage(headings.length-1),child:const Text('Previous'))),
+      const SizedBox(width:8),
+      Expanded(child:FilledButton(onPressed:openWrittenBriefing,child:const Text('Written briefing'))),
+    ]);
+    return Row(children:[
+      Expanded(child:OutlinedButton(onPressed:briefingPage==0?null:()=>movePage(briefingPage-1),child:const Text('Previous'))),
+      const SizedBox(width:6),
+      Expanded(child:OutlinedButton(onPressed:()=>movePage(briefingPage+1,skip:true),child:const Text('Skip'))),
+      const SizedBox(width:6),
+      Expanded(child:FilledButton(onPressed:()=>movePage(briefingPage+1),child:const Text('Next'))),
+    ]);
+  }
+  bool hasSectionAnswers(int i)=>List.generate(options[i].length,(j)=>keyFor(i,j)).any((k)=>!crossed.contains(k)&&((notes[k]??'').trim().isNotEmpty||(notes['extra:$k']??'').trim().isNotEmpty));
+  Widget buildEditor(){
+    final i=briefingPage;
+    return Column(children:[
+      Padding(padding:const EdgeInsets.fromLTRB(16,12,16,8),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[
+          Expanded(child:Text(reviewing?'REVIEW BRIEFING':'SECTION ${i+1} OF ${headings.length}',style:const TextStyle(color:Color(0xffe9c77c),fontWeight:FontWeight.w800))),
+          TextButton(onPressed:()=>movePage(headings.length),child:const Text('Review / Edit')),
+        ]),
+        LinearProgressIndicator(value:reviewing?1:(i+1)/headings.length,color:const Color(0xffd8a93b),backgroundColor:const Color(0xff38332b)),
+      ])),
+      Expanded(child:ListView(key:ValueKey('brief-page-$i'),padding:const EdgeInsets.all(12),children:[
+        if(reviewing)...[
+          const Text('Review all sections before generating the briefing. Skipped or incomplete information must be checked against the approved safe system of work.',style:TextStyle(color:Colors.amber)),
+          ...List.generate(headings.length,(j)=>Card(child:ListTile(
+            title:Text('${j+1}. ${headings[j]}'),
+            subtitle:Text(skippedPages.contains(j)?'Skipped — review required':hasSectionAnswers(j)?'Information recorded — verify':'No information recorded — review required',style:TextStyle(color:skippedPages.contains(j)||!hasSectionAnswers(j)?Colors.amber:null)),
+            trailing:const Icon(Icons.edit_outlined),onTap:()=>movePage(j)))),
+          if(!widget.trainingExample) diagramPanel(),
+        ]else...[
+          if(i==0)...[
+            if(!widget.trainingExample)cossProfilePanel(),
+            startTimePanel(),
+            Align(alignment:Alignment.centerRight,child:Image.asset('assets/think_atlas.gif',width:64,height:42)),
+            if(!widget.trainingExample)OutlinedButton.icon(onPressed:openExampleBrief,icon:const Icon(Icons.school),label:const Text('Load example brief')),
+          ],
+          Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Text('${i+1}. ${headings[i]}',style:const TextStyle(color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w800)),
+            const SizedBox(height:12),
+            ...(i==0?<int>[0,6,1,2,3,4,7,8,5]:i==1?<int>[0,6,7,1,2,3,4,5]:List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1&&(j==6||j==7))?lineSelector(j):field(i,j)),
+          ]))),
+        ],
+      ])),
+    ]);
+  }
   // Spoken presentation is deterministic and offline: every saved active item
   // appears verbatim, without AI inventing or dropping safety-critical details.
   Future<void> enhanceBriefing() async {
