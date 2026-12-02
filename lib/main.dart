@@ -106,9 +106,12 @@ class CossApp extends StatelessWidget {
   const CossApp({super.key});
   @override Widget build(BuildContext context) => MaterialApp(
     builder: (context, child) => _LaunchEye(child: child!),
+    debugShowCheckedModeBanner: false,
     title: 'COSS Brief Pro', theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffd8a93b), brightness: Brightness.dark),
-      scaffoldBackgroundColor: const Color(0xff13232c), useMaterial3: true,
+      scaffoldBackgroundColor: const Color(0xff111214), useMaterial3: true,
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xff191a1d), foregroundColor: Color(0xffe9c77c), elevation: 0),
+      cardTheme: CardThemeData(color: const Color(0xff202124), elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xff665334)))),
       inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:Colors.white,hintStyle:const TextStyle(color:Colors.black54),labelStyle:const TextStyle(color:Colors.black),enabledBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),focusedBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffffd580),width:2.5),borderRadius:BorderRadius.circular(12)))),
     home: const BriefingHome());
 }
@@ -433,12 +436,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         ? IconButton(
             onPressed: () {},
             tooltip: 'Reset briefing',
-            icon: Image.asset(
-              'Screenshot_20261101_142524_com_google_android_googlequicksearchbox_GoogleAppActivi_edit_959661593088761.jpg',
-              width: 42,
-              height: 42,
-              fit: BoxFit.contain,
-            ))
+            icon: const Icon(Icons.restart_alt, color: Color(0xffe9c77c), size: 30))
         : SizedBox(
             width: double.infinity,
             height: 64,
@@ -700,13 +698,13 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             constraints:const BoxConstraints(maxWidth:800),
             child:Column(mainAxisSize:MainAxisSize.min,children:[
               Text('QUESTION ${index+1}',style:const TextStyle(
-                fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFFFFEB3B))),
+                fontSize:20,fontWeight:FontWeight.w700,color:Color(0xffe9c77c))),
               const SizedBox(height:16),
               Text(item.question,textAlign:TextAlign.center,
                 style:const TextStyle(fontSize:26,fontWeight:FontWeight.bold)),
               const SizedBox(height:36),
               const Text('ANSWER',style:TextStyle(
-                fontSize:24,fontWeight:FontWeight.w900,color:Color(0xFFFFEB3B))),
+                fontSize:24,fontWeight:FontWeight.w900,color:Color(0xffe9c77c))),
               const SizedBox(height:16),
               Text(item.answer,textAlign:TextAlign.center,
                 style:const TextStyle(fontSize:36,fontWeight:FontWeight.w900,color:Colors.amber)),
@@ -734,7 +732,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       padding:const EdgeInsets.only(top:12),
       child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('Diagram ${index + 1}',style:const TextStyle(
-          color:Color(0xFFFFEB3B),fontSize:19,fontWeight:FontWeight.bold)),
+          color:Color(0xffe9c77c),fontSize:19,fontWeight:FontWeight.bold)),
         OutlinedButton.icon(onPressed:()=>pickDiagram(index),
           icon:const Icon(Icons.add_photo_alternate_outlined),
           label:Text(path==null?'Upload Diagram ${index + 1}':'Replace Diagram ${index + 1}')),
@@ -753,22 +751,22 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     padding:const EdgeInsets.all(12),child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('19. Five-Mile Diagrams',style:TextStyle(
-        color:Color(0xFFFFEB3B),fontSize:22,fontWeight:FontWeight.w900)),
+        color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w900)),
       const SizedBox(height:4),
       ...List<Widget>.generate(3, diagramSlot),
     ])));
   Widget tapChoice({required Widget title, required bool value, required ValueChanged<bool?> onChanged}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Material(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: SizedBox(width: double.infinity, child: Material(
         color: value ? const Color(0xffd8a93b) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xffd8a93b), width: 2)),
         clipBehavior: Clip.antiAlias,
         child: Semantics(selected: value, button: true,
           child: InkWell(onTap: () => onChanged(!value),
             child: Padding(padding: const EdgeInsets.all(14),
-              child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600), child: title)))),
-      ),
+              child: Row(children: [Expanded(child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600), child: title)), Icon(value ? Icons.check_circle : Icons.circle_outlined, color: const Color(0xff76551b), size: 22)])))),
+      )),
     );
   }
   Widget lineSelector(int j) {
@@ -776,7 +774,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final label=options[1][j];
     final selected=(notes[k]??'').split(',').map((s)=>s.trim()).where((s)=>s.isNotEmpty).toSet();
     return Card(child:ExpansionTile(
-      title:Text(label,style:const TextStyle(color:Color(0xFFFFEB3B),fontSize:21,fontWeight:FontWeight.w900)),
+      title:Text(label,style:const TextStyle(color:Color(0xffe9c77c),fontSize:21,fontWeight:FontWeight.w900)),
       subtitle:Text(selected.isEmpty?'Tap to select track IDs':selected.join(', ')),
       children:[
         if(j==6) tapChoice(
@@ -825,6 +823,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
               setState((){
                 if(checked==true){current.add(choice);}else{current.remove(choice);}
                 notes[k]=current.join(', ');
+                if(current.isNotEmpty) crossed.remove(k); else crossed.add(k);
                 controllers[k]?.text=notes[k]!;
               });
               save();
@@ -895,6 +894,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           save();
         },
       );
+    }
+    if(quickChoices.containsKey(k)) {
+      return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: quickChoiceField(k,label));
     }
     if(!manualFields.contains(k) && !quickChoices.containsKey(k)) {
       return Padding(padding:const EdgeInsets.symmetric(vertical:4),
@@ -975,7 +977,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           }
         }
       },
-      title:Text('${i+1}. ${headings[i]}', style:const TextStyle(color:Color(0xFFFFEB3B),fontSize:22,fontWeight:FontWeight.w900)),
+      title:Text('${i+1}. ${headings[i]}', style:const TextStyle(color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w900)),
       children:[Padding(padding:const EdgeInsets.all(12),child:Column(
         children:(i==0 ? <int>[0,6,1,2,3,4,7,8,5] : i==1 ? <int>[0,6,7,1,2,3,4,5] : List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1 && (j==6 || j==7))?lineSelector(j):field(i,j)).toList()))]))),
     if(!widget.trainingExample) diagramPanel()
@@ -1190,7 +1192,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const Text('Do not proceed until questions have been answered and everyone has confirmed understanding.',style:TextStyle(color:Colors.amber)),
     const SizedBox(height:24),
     const Text('Random Safety Questions',style:TextStyle(
-      color:Color(0xFFFFEB3B),fontSize:22,fontWeight:FontWeight.w900)),
+      color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w900)),
     const SizedBox(height:8),
     const Text('Ask the team these three questions. The COSS can reveal each answer after the team has responded.'),
     ...List<Widget>.generate(safetyQuestions.length,(i){
