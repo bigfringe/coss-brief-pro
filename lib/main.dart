@@ -757,6 +757,20 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       const SizedBox(height:4),
       ...List<Widget>.generate(3, diagramSlot),
     ])));
+  Widget tapChoice({required Widget title, required bool value, required ValueChanged<bool?> onChanged}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Material(
+        color: value ? const Color(0xffd8a93b) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xffd8a93b), width: 2)),
+        clipBehavior: Clip.antiAlias,
+        child: Semantics(selected: value, button: true,
+          child: InkWell(onTap: () => onChanged(!value),
+            child: Padding(padding: const EdgeInsets.all(14),
+              child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600), child: title)))),
+      ),
+    );
+  }
   Widget lineSelector(int j) {
     final k=keyFor(1,j);
     final label=options[1][j];
@@ -765,7 +779,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       title:Text(label,style:const TextStyle(color:Color(0xFFFFEB3B),fontSize:21,fontWeight:FontWeight.w900)),
       subtitle:Text(selected.isEmpty?'Tap to select track IDs':selected.join(', ')),
       children:[
-        if(j==6) CheckboxListTile(
+        if(j==6) tapChoice(
           title:const Text('Total block safeguarded'),
           value:selected.contains('Total block safeguarded'),
           onChanged:(checked){
@@ -776,7 +790,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             });
             save();
           }),
-        ...trackIds.map((id)=>CheckboxListTile(
+        ...trackIds.map((id)=>tapChoice(
           title:Text(id),value:selected.contains(id),
           onChanged:(checked){
             setState((){
@@ -804,8 +818,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       Container(decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),
         child:ExpansionTile(iconColor:const Color(0xffad812c),collapsedIconColor:const Color(0xffad812c),
           title:Text(current.isEmpty?'Select $label':current.join(', '),style:const TextStyle(color:Colors.black,fontWeight:FontWeight.w600,fontSize:16)),
-          children:choices.map((choice)=>CheckboxListTile(
-            tileColor:Colors.white,checkColor:Colors.black,activeColor:const Color(0xffd8a93b),
+          children:choices.map((choice)=>tapChoice(
+            
             title:Text(choice,style:const TextStyle(color:Colors.black)),
             value:current.contains(choice),onChanged:(checked){
               setState((){
@@ -866,9 +880,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           decoration:BoxDecoration(color:Colors.white,
             border:Border.all(color:const Color(0xffd8a93b),width:2),
             borderRadius:BorderRadius.circular(12)),
-          child:CheckboxListTile(
+          child:tapChoice(
             title:Text(label,style:const TextStyle(color:Colors.black,fontWeight:FontWeight.w600)),
-            value:!excluded,activeColor:const Color(0xffd8a93b),checkColor:Colors.black,
+            value:!excluded,
             onChanged:(value){
               setState((){
                 if(value==true){crossed.remove(k);notes[k]=label;}
