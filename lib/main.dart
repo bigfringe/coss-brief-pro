@@ -1035,8 +1035,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             subtitle:Text(skippedPages.contains(j)?'Skipped — review required':hasSectionAnswers(j)?'Information recorded — verify':'No information recorded — review required',style:TextStyle(color:skippedPages.contains(j)||!hasSectionAnswers(j)?Colors.amber:null)),
             trailing:const Icon(Icons.edit_outlined),onTap:()=>movePage(j)))),
           const Text('That completes the briefing. Have you got any questions?',style:TextStyle(fontWeight:FontWeight.bold)),
-    ]))),
-    if(!widget.trainingExample) diagramPanel(),
+          if(!widget.trainingExample) diagramPanel(),
         ]else...[
           if(i==0)...[
             if(!widget.trainingExample)cossProfilePanel(),
