@@ -874,6 +874,28 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       '11:0','11:1','11:2','11:3','11:4',
       '14:2','16:0','17:0','17:1','17:3',
     };
+    final singleChoice = quickChoices[k];
+    if(singleChoice != null && singleChoice.length == 1) {
+      final choice = singleChoice.single;
+      final selected = !excluded && (notes[k] ?? '').split(', ').contains(choice);
+      return tapChoice(
+        title: Text(choice),
+        value: selected,
+        onChanged: (value) {
+          setState(() {
+            if(value == true) {
+              crossed.remove(k);
+              notes[k] = choice;
+            } else {
+              crossed.add(k);
+              notes.remove(k);
+            }
+            controllers[k]?.text = notes[k] ?? '';
+          });
+          save();
+        },
+      );
+    }
     if(!manualFields.contains(k) && !quickChoices.containsKey(k)) {
       return Padding(padding:const EdgeInsets.symmetric(vertical:4),
         child:Container(
