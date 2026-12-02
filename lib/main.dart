@@ -382,14 +382,14 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       '1:4': "Visual rail and switch inspection; record defects and report findings",
       '1:6': "Up Main blocked within the agreed possession limits; Down Main remains open",
       '2:0': "Safeguarded possession",
-      '3:0': "ES marker boards at 12m 20ch and 12m 45ch; COSS to verify before access",
+      '3:0': "Our protection limits are the ES marker boards at 12 miles 20 chains and 12 miles 45 chains",
       '4:0': "Designated access point",
       '4:1': "Return via designated access point",
       '4:2': "Use the agreed walking route",
       '5:1': "Uneven ballast and wet walking surfaces",
       '5:5': "Sharp edges and manual handling",
-      '6:0': "25 kV OLE is to be treated as live; maintain prescribed clearances and follow the agreed safe system of work",
-      '6:1': "Nine-foot rule applies to the briefing; maintain required separation from live overhead line equipment",
+      '6:0': "25,000 volt overhead line equipment. Please treat as live and be aware of the nine-foot rule",
+      '6:1': "Be aware of the nine-foot rule",
       '7:9': "Inspection gauges and hand tools",
       '8:0': "High-visibility clothing",
       '8:1': "Safety footwear",
@@ -1105,7 +1105,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         const ListTile(enabled:false,title:Text('Online AI'),subtitle:Text('Not configured yet')),
       ]));
     if(!mounted || mode==null)return;
-    final offline = 'Hello everyone. I’ll run through the recorded briefing arrangements.\n\n$source\n\nPlease ask about anything that is unclear before work starts.';
+    final offline = 'Hello everyone. I’ll run through the recorded briefing arrangements.\n\n$source\n\nBefore we start, make sure you have all the tools, equipment and materials needed for the job so we do not keep returning to the vehicles. If you have any questions or problems, speak to me and we will sort them out before carrying on. Has anybody got any questions? Are we all happy with what we are doing?';
     final emergency = <String>[];
     for(final i in [10,11]){
       emergency.add(headings[i].toUpperCase());
@@ -1230,11 +1230,11 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const SizedBox(height:28),
     const Text('Final briefing confirmation',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:12),
-    const Text('That’s the briefing. Any questions, or anything you’d like me to explain again?'),
+    const Text('Before we start, make sure you’ve got all the tools, equipment and materials you need to complete the job, so we’re not having to keep going back to the vehicles.'),
     const SizedBox(height:12),
-    const Text('Does everybody understand the safe system of work, hazards and emergency arrangements? If not, please ask before we start.'),
+    const Text('If you’ve got any questions or you’re unsure about anything, please ask me. If any problems arise during the work, come and speak to me and we’ll get them sorted before carrying on.'),
     const SizedBox(height:12),
-    const Text('If everyone understands, can I take your competency cards, please, to sign you in?'),
+    const Text('Has anybody got any questions? Are we all happy with what we’re doing?'),
     const SizedBox(height:18),
     const Text('Do not proceed until questions have been answered and everyone has confirmed understanding.',style:TextStyle(color:Colors.amber)),
     const SizedBox(height:24),
