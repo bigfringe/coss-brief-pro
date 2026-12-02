@@ -831,7 +831,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
               setState((){
                 if(checked==true){current.add(choice);}else{current.remove(choice);}
                 notes[k]=current.join(', ');
-                if(current.isNotEmpty) crossed.remove(k); else crossed.add(k);
+                if(current.isNotEmpty) { crossed.remove(k); } else { crossed.add(k); }
                 controllers[k]?.text=notes[k]!;
               });
               save();
@@ -948,8 +948,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   Future<void> movePage(int page, {bool skip=false}) async {
     FocusManager.instance.primaryFocus?.unfocus();
     setState((){
-      if(skip && briefingPage<headings.length) skippedPages.add(briefingPage);
-      else skippedPages.remove(briefingPage);
+      if(skip && briefingPage<headings.length) { skippedPages.add(briefingPage); }
+      else { skippedPages.remove(briefingPage); }
       briefingPage=page.clamp(0,headings.length).toInt();
       reviewing=briefingPage==headings.length;
     });
@@ -964,16 +964,16 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     await save();
   }
   Widget buildNavigation(){
-    if(preview)return Row(children:[
+    if(preview){ return Row(children:[
       Expanded(child:OutlinedButton.icon(onPressed:(){setState((){preview=false;reviewing=true;briefingPage=headings.length;});},icon:const Icon(Icons.edit),label:const Text('Edit'))),
       const SizedBox(width:8),
       Expanded(child:FilledButton.icon(onPressed:archiveBriefing,icon:const Icon(Icons.save),label:const Text('Save brief'))),
-    ]);
-    if(reviewing)return Row(children:[
+    ]); }
+    if(reviewing){ return Row(children:[
       Expanded(child:OutlinedButton(onPressed:()=>movePage(headings.length-1),child:const Text('Previous'))),
       const SizedBox(width:8),
       Expanded(child:FilledButton(onPressed:openWrittenBriefing,child:const Text('Written briefing'))),
-    ]);
+    ]); }
     return Row(children:[
       Expanded(child:OutlinedButton(onPressed:briefingPage==0?null:()=>movePage(briefingPage-1),child:const Text('Previous'))),
       const SizedBox(width:6),
