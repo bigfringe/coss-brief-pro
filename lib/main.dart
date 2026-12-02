@@ -1062,6 +1062,19 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       ])),
     ]);
   }
+  String briefingItem(String label, String value, String extra) {
+    final v=value.trim();
+    final e=extra.trim();
+    final l=label.trim();
+    final norm=(String x)=>x.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'),' ').trim();
+    String main;
+    if(v.isEmpty || norm(v)==norm(l)) { main=l; }
+    else if(norm(v).startsWith(norm(l)+' ') || (l.startsWith('Nine-foot rule') && norm(v).contains('nine foot rule'))) { main=v; }
+    else if(l=='Rain' && norm(v)=='wet conditions') { main='Wet conditions'; }
+    else { main='$l: $v'; }
+    if(e.isNotEmpty && norm(e)!=norm(v) && norm(e)!=norm(main)) main='$main — $e';
+    return main;
+  }
   // Spoken presentation is deterministic and offline: every saved active item
   // appears verbatim, without AI inventing or dropping safety-critical details.
   Future<void> enhanceBriefing() async {
@@ -1075,8 +1088,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           final extra=(notes['extra:$k']??'').trim();
           final detail=extra.isEmpty?'':' — $extra';
           final label=k=='6:6'?'Other electrical hazards':options[i][j];
-          original.add('${headings[i]} — $label: $v$detail');
-          compact.add('$label: $v$detail');
+          original.add('${headings[i]} — ${briefingItem(label,v,extra)}');
+          compact.add(briefingItem(label,v,extra));
         }
       }
     }
@@ -1202,7 +1215,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         final extra=(notes['extra:$k']??'').trim();
         if(k=='0:0'||crossed.contains(k)||(value.isEmpty && extra.isEmpty))continue;
         // Preserve the exact saved value; only shorten surrounding wording.
-        active.add('${options[i][j]}: ${value.isEmpty?'':value}${extra.isEmpty?'':' — $extra'}');
+        active.add(briefingItem(options[i][j],value,extra));
       }
       if(active.isEmpty)return const SizedBox.shrink();
       return Padding(padding:const EdgeInsets.only(top:16),child:Column(
