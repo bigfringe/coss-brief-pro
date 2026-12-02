@@ -1050,6 +1050,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     String main;
     if(v.isEmpty || norm(v)==norm(l)) { main=l; }
     else if(norm(v).startsWith('${norm(l)} ') || (l.startsWith('Nine-foot rule') && norm(v).contains('nine foot rule'))) { main=v; }
+    else if(norm(l)=='other' || norm(l)=='others' || norm(l).startsWith('other ')) { main=v.isEmpty ? e : v; }
     else if(l=='Rain' && norm(v)=='wet conditions') { main='Wet conditions'; }
     else { main='$l: $v'; }
     if(e.isNotEmpty && norm(e)!=norm(v) && norm(e)!=norm(main)) main='$main — $e';
