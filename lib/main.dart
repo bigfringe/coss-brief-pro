@@ -89,7 +89,7 @@ const quickChoices = <String,List<String>>{
   '6:1':['Nine-foot rule (where applicable)'],
   '6:2':['DC third rail'],
   '6:3':['DC fourth rail'],
-  '6:4':['Electrical isolation arrangements','Isolation reference / permit number'],
+  '6:4':['Electrical isolation arrangements','Permit'],
   '6:5':['Return current / bonding'],
   
   '7:0':['RRV'],'7:1':['On-track machine'],'7:2':['MEWP'],'7:3':['Excavator'],
@@ -111,7 +111,7 @@ class CossApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffd8a93b), brightness: Brightness.dark),
       scaffoldBackgroundColor: const Color(0xff0b0c0e), useMaterial3: true,
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xff101114), foregroundColor: Color(0xffe9c77c), elevation: 0, titleTextStyle: TextStyle(color: Color(0xffe9c77c), fontSize: 22, fontWeight: FontWeight.w800)),
-      cardTheme: CardThemeData(color: const Color(0xff141518), elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xffb88b39), width: 1.5))),
+      cardTheme: CardThemeData(color: const Color(0xff141518), elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xffb88b39), width: 1.5))),
       filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: const Color(0xffe5bd68), foregroundColor: const Color(0xff17130c), minimumSize: const Size(0, 52), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
       expansionTileTheme: const ExpansionTileThemeData(iconColor: Color(0xffe9c77c), collapsedIconColor: Color(0xffe9c77c)),
       inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:Colors.white,hintStyle:const TextStyle(color:Colors.black54),labelStyle:const TextStyle(color:Colors.black),enabledBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),focusedBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffffd580),width:2.5),borderRadius:BorderRadius.circular(12)))),
@@ -145,7 +145,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final opened = openSubject == key;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(color: const Color(0xfffffdf8), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xffb88b39), width: 1.5)),
+      decoration: BoxDecoration(color: const Color(0xfffffdf8), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xffb88b39), width: 1.5)),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Material(color: const Color(0xfffffdf8), child: ListTile(
@@ -804,7 +804,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: SizedBox(width: double.infinity, child: Material(
         color: value ? const Color(0xffead29a) : const Color(0xfffffdf8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xffd8a93b), width: 2)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xffd8a93b), width: 2)),
         clipBehavior: Clip.antiAlias,
         child: Semantics(selected: value, button: true,
           child: InkWell(onTap: () => onChanged(!value),
@@ -823,7 +823,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         if(trackMode==7) Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:tapChoice(title:const Text('All other lines open'),value:open.contains('All other lines open'),onChanged:(checked){refresh((){if(checked==true){open.add('All other lines open');}else{open.remove('All other lines open');}notes['1:7']=open.join(', ');crossed.remove('1:7');});save();})),
         Expanded(child:GridView.builder(padding:const EdgeInsets.all(12),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:230,mainAxisExtent:68,crossAxisSpacing:8,mainAxisSpacing:8),itemCount:trackIds.length,itemBuilder:(ctx,index){
           final id=trackIds[index];final active=trackMode==6?blocked:open;final other=trackMode==6?open:blocked;final chosen=active.contains(id);
-          return Material(color:chosen?const Color(0xffead29a):Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10),side:const BorderSide(color:Color(0xffd8a93b))),clipBehavior:Clip.antiAlias,child:InkWell(onTap:() {
+          return Material(color:chosen?const Color(0xffead29a):Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:const BorderSide(color:Color(0xffd8a93b))),clipBehavior:Clip.antiAlias,child:InkWell(onTap:() {
             refresh((){if(chosen){active.remove(id);}else{active.add(id);other.remove(id);}notes['1:6']=blocked.join(', ');notes['1:7']=open.join(', ');crossed.removeAll(['1:6','1:7']);});save();
           },child:Padding(padding:const EdgeInsets.all(8),child:Row(children:[Expanded(child:Text(id,style:const TextStyle(color:Colors.black,fontWeight:FontWeight.w600))),Icon(chosen?Icons.check_circle:Icons.circle_outlined,color:const Color(0xff76551b),size:18)]))));
         })),
@@ -839,7 +839,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   }
   Widget quickChoiceField(String k,String label) {
     final choices=quickChoices[k]!;
-    final current=(notes[k]??'').split(', ').where((v)=>v.trim().isNotEmpty).toSet();
+    final current=choices.where((choice) => (notes[k]??'').replaceAll('Isolation reference / permit number','Permit').contains(choice)).toSet();
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       subjectPanel(k, label, current.isEmpty?'Tap to select':current.join(', '), choices.map((choice)=>tapChoice(
             
@@ -847,15 +847,15 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             value:current.contains(choice),onChanged:(checked){
               setState((){
                 if(checked==true){current.add(choice);}else{current.remove(choice);}
-                notes[k]=current.join(', ');
+                notes[k]=current.join(' | ');
                 if(current.isNotEmpty) { crossed.remove(k); } else { crossed.add(k); }
                 controllers[k]?.text=notes[k]!;
               });
               save();
             })).toList()),
-      if(openSubject==k && (choices.contains('Other') || (k=='6:4' && current.contains('Isolation reference / permit number')))) const SizedBox(height:6),
-      if(openSubject==k && (choices.contains('Other') || (k=='6:4' && current.contains('Isolation reference / permit number')))) TextFormField(key:ValueKey('extra-choice-$k'),initialValue:notes['extra:$k']??'',style:const TextStyle(color:Colors.black),
-        decoration:InputDecoration(hintText:k=='6:4'?'Enter isolation reference / permit number':'Other / site-specific details (optional)',isDense:true),
+      if(openSubject==k && (current.contains('Other') || (k=='6:4' && current.contains('Permit')))) const SizedBox(height:6),
+      if(openSubject==k && (current.contains('Other') || (k=='6:4' && current.contains('Permit')))) TextFormField(key:ValueKey('extra-choice-$k'),initialValue:notes['extra:$k']??'',style:const TextStyle(color:Colors.black),
+        decoration:InputDecoration(hintText:k=='6:4'?'Enter permit number':'Other / site-specific details (optional)',isDense:true),
         onChanged:(value){notes['extra:$k']=value;save();}),
     ]);
   }
@@ -872,6 +872,15 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       '11:0','11:1','11:2','11:3','11:4',
       '14:2','16:0','17:0','17:1','17:3',
     };
+    if(k=='6:6') {
+      final selected=!excluded && notes.containsKey(k);
+      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        tapChoice(title:Text(label),value:selected,onChanged:(value){
+          setState((){if(value==true){crossed.remove(k);notes[k]='';}else{crossed.add(k);notes.remove(k);controllers.remove(k)?.dispose();}});save();
+        }),
+        if(selected) TextFormField(key:const ValueKey('electrical-other'),initialValue:notes[k],style:const TextStyle(color:Colors.black),decoration:const InputDecoration(hintText:'Enter other electrical hazards'),onChanged:(v){notes[k]=v;save();}),
+      ]);
+    }
     final singleChoice = quickChoices[k];
     if(singleChoice != null && singleChoice.length == 1) {
       final choice = singleChoice.single;
@@ -1019,8 +1028,11 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         final k=keyFor(i,j);
         final v=(notes[k]??'').trim();
         if (!crossed.contains(k)&&v.isNotEmpty) {
-          original.add('${headings[i]} — ${options[i][j]}: $v');
-          compact.add('${options[i][j]}: $v');
+          final extra=(notes['extra:$k']??'').trim();
+          final detail=extra.isEmpty?'':' — $extra';
+          final label=k=='6:6'?'Other electrical hazards':options[i][j];
+          original.add('${headings[i]} — $label: $v$detail');
+          compact.add('$label: $v$detail');
         }
       }
     }
@@ -1079,7 +1091,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             premiumBriefingHeader(mode=='short'?'SHORT COSS BRIEFING':'AI-ENHANCED COSS BRIEFING'),
             const SizedBox(height:14),
             Text(mode=='short'?'SHORT BRIEFING — REVIEW REQUIRED':usedOffline?'OFFLINE BRIEFING — REVIEW REQUIRED':'UNVERIFIED AI DRAFT — NOT AUTHORITY TO WORK',style:const TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
-            Container(width:double.infinity,padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40)),borderRadius:BorderRadius.circular(10)),child:SelectableText(snapshot.data!,style:const TextStyle(color:Colors.black,fontSize:16,height:1.5))),
+            Container(width:double.infinity,padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40)),borderRadius:BorderRadius.circular(18)),child:SelectableText(snapshot.data!,style:const TextStyle(color:Colors.black,fontSize:16,height:1.5))),
             const Divider(),
             const Text('ORIGINAL RECORDED INFORMATION'),
             SelectableText(source),
@@ -1156,7 +1168,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   Widget premiumBriefingHeader(String kind) => Container(
     width:double.infinity,
     padding:const EdgeInsets.all(18),
-    decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40),width:2),borderRadius:BorderRadius.circular(14)),
+    decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40),width:2),borderRadius:BorderRadius.circular(20)),
     child:Column(crossAxisAlignment:CrossAxisAlignment.center,children:[
       const Text('THINK ATLAS',style:TextStyle(color:Colors.black,fontSize:26,fontWeight:FontWeight.w900,letterSpacing:2)),
       const Divider(color:Color(0xffc49a40),thickness:2),
