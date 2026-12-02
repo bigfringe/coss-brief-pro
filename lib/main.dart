@@ -139,6 +139,26 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   final Set<String> crossed = {};
   List<String?> diagramPaths = <String?>[null, null, null];
   List<BriefQuestion> safetyQuestions = <BriefQuestion>[];
+  String? openSubject;
+  void toggleSubject(String key) => setState(() => openSubject = openSubject == key ? null : key);
+  Widget subjectPanel(String key, String label, String summary, List<Widget> children) {
+    final opened = openSubject == key;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(color: const Color(0xfffffdf8), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xffb88b39), width: 1.5)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Material(color: const Color(0xfffffdf8), child: ListTile(
+          onTap: () => toggleSubject(key),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+          title: Text(label, style: const TextStyle(color: Color(0xff24201a), fontSize: 17, fontWeight: FontWeight.w700)),
+          subtitle: Text(summary, style: const TextStyle(color: Color(0xff625b50), fontSize: 13)),
+          trailing: Icon(opened ? Icons.expand_less : Icons.expand_more, color: const Color(0xff94702e)),
+        )),
+        if (opened) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
+      ]),
+    );
+  }
   bool preview = false;
   int briefingPage = 0;
   bool reviewing = false;
@@ -767,7 +787,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: SizedBox(width: double.infinity, child: Material(
-        color: value ? const Color(0xffd8a93b) : Colors.white,
+        color: value ? const Color(0xffead29a) : const Color(0xfffffdf8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xffd8a93b), width: 2)),
         clipBehavior: Clip.antiAlias,
         child: Semantics(selected: value, button: true,
@@ -781,10 +801,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final k=keyFor(1,j);
     final label=options[1][j];
     final selected=(notes[k]??'').split(',').map((s)=>s.trim()).where((s)=>s.isNotEmpty).toSet();
-    return Card(child:ExpansionTile(
-      title:Text(label,style:const TextStyle(color:Color(0xffe9c77c),fontSize:21,fontWeight:FontWeight.w900)),
-      subtitle:Text(selected.isEmpty?'Tap to select track IDs':selected.join(', ')),
-      children:[
+    return subjectPanel(k, label, selected.isEmpty?'Tap to select track IDs':selected.join(', '), [
         if(j==6) tapChoice(
           title:const Text('Total block safeguarded'),
           value:selected.contains('Total block safeguarded'),
@@ -807,6 +824,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           })),
         Padding(padding:const EdgeInsets.all(12),child:TextFormField(
           key:ValueKey('extra-$k'),
+          style:const TextStyle(color:Colors.black),
           initialValue:selected.where((id)=>!trackIds.contains(id) && id!='Total block safeguarded').join(', '),
           decoration:const InputDecoration(labelText:'Other track IDs (comma-separated)'),
           onChanged:(value){
@@ -815,16 +833,13 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             setState(()=>notes[k]=[...known,...extra].join(', '));
             save();
           }))
-      ]));
+      ]);
   }
   Widget quickChoiceField(String k,String label) {
     final choices=quickChoices[k]!;
     final current=(notes[k]??'').split(', ').where((v)=>v.trim().isNotEmpty).toSet();
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Container(decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),
-        child:ExpansionTile(tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3), shape: const Border(), collapsedShape: const Border(), iconColor:const Color(0xffad812c),collapsedIconColor:const Color(0xffad812c),
-          title:Text(current.isEmpty?'Select $label':current.join(', '),style:const TextStyle(color:Colors.black,fontWeight:FontWeight.w600,fontSize:16)),
-          children:choices.map((choice)=>tapChoice(
+      subjectPanel(k, label, current.isEmpty?'Tap to select':current.join(', '), choices.map((choice)=>tapChoice(
             
             title:Text(choice,style:const TextStyle(color:Colors.black)),
             value:current.contains(choice),onChanged:(checked){
@@ -835,9 +850,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
                 controllers[k]?.text=notes[k]!;
               });
               save();
-            })).toList())),
-      if(choices.contains('Other')) const SizedBox(height:6),
-      if(choices.contains('Other')) TextFormField(key:ValueKey('extra-choice-$k'),style:const TextStyle(color:Colors.black),
+            })).toList()),
+      if(openSubject==k && choices.contains('Other')) const SizedBox(height:6),
+      if(openSubject==k && choices.contains('Other')) TextFormField(key:ValueKey('extra-choice-$k'),initialValue:notes['extra:$k']??'',style:const TextStyle(color:Colors.black),
         decoration:const InputDecoration(hintText:'Other / site-specific details (optional)',isDense:true),
         onChanged:(value){notes['extra:$k']=value;save();}),
     ]);
@@ -950,6 +965,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     setState((){
       if(skip && briefingPage<headings.length) { skippedPages.add(briefingPage); }
       else { skippedPages.remove(briefingPage); }
+      openSubject=null;
       briefingPage=page.clamp(0,headings.length).toInt();
       reviewing=briefingPage==headings.length;
     });
