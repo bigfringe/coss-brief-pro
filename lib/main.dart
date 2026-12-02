@@ -129,7 +129,7 @@ class BriefingHome extends StatefulWidget {
   @override State<BriefingHome> createState() => _BriefingHomeState();
 }
 class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver {
-  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);if(widget.trainingExample){populateExample();}else{load();}}
+  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);if(widget.trainingExample){populateExample();}else{load();loadBranding();}}
   @override void dispose(){resetHoldTimer?.cancel();startHold?.cancel();profileHold?.cancel();WidgetsBinding.instance.removeObserver(this);for(final controller in controllers.values){controller.dispose();}hornPlayer.dispose();super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState state){if(loaded && !resetting && (state==AppLifecycleState.inactive || state==AppLifecycleState.paused)){save();}}
   final AudioPlayer hornPlayer = AudioPlayer();
@@ -158,6 +158,39 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         if (opened) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
       ]),
     );
+  }
+  String companyName='';
+  String? companyLogo;
+  Future<void> loadBranding() async {
+    final p=await SharedPreferences.getInstance();
+    if(mounted)setState((){companyName=p.getString('companyName')??'';companyLogo=p.getString('companyLogo');});
+  }
+  Future<void> editBranding() async {
+    final name=TextEditingController(text:companyName);
+    String? logo=companyLogo;
+    final accepted=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+      title:const Text('Optional company letterhead'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:name,decoration:const InputDecoration(labelText:'Company name'),style:const TextStyle(color:Colors.black)),
+        if(logo!=null && File(logo!).existsSync()) Image.file(File(logo!),height:90,fit:BoxFit.contain),
+        TextButton.icon(icon:const Icon(Icons.image),label:const Text('Choose company logo'),onPressed:() async {
+          final picked=await ImagePicker().pickImage(source:ImageSource.gallery,maxWidth:1600);
+          if(picked==null)return;
+          final dir=await getApplicationDocumentsDirectory();
+          final copy=await File(picked.path).copy('${dir.path}/company_logo_${DateTime.now().millisecondsSinceEpoch}.jpg');
+          refresh(()=>logo=copy.path);
+        }),
+        TextButton(onPressed:()=>refresh(()=>logo=null),child:const Text('Remove logo')),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save'))],
+    )));
+    final entered=name.text.trim();
+    name.dispose();
+    if(accepted!=true || !mounted)return;
+    final p=await SharedPreferences.getInstance();
+    await p.setString('companyName',entered);
+    if(logo==null){await p.remove('companyLogo');}else{await p.setString('companyLogo',logo!);}
+    if(mounted)setState((){companyName=entered;companyLogo=logo;});
   }
   bool preview = false;
   int briefingPage = 0;
@@ -1001,7 +1034,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             title:Text('${j+1}. ${headings[j]}'),
             subtitle:Text(skippedPages.contains(j)?'Skipped — review required':hasSectionAnswers(j)?'Information recorded — verify':'No information recorded — review required',style:TextStyle(color:skippedPages.contains(j)||!hasSectionAnswers(j)?Colors.amber:null)),
             trailing:const Icon(Icons.edit_outlined),onTap:()=>movePage(j)))),
-          if(!widget.trainingExample) diagramPanel(),
+          const Text('That completes the briefing. Have you got any questions?',style:TextStyle(fontWeight:FontWeight.bold)),
+    ]))),
+    if(!widget.trainingExample) diagramPanel(),
         ]else...[
           if(i==0)...[
             if(!widget.trainingExample)cossProfilePanel(),
@@ -1170,7 +1205,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     padding:const EdgeInsets.all(18),
     decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40),width:2),borderRadius:BorderRadius.circular(20)),
     child:Column(crossAxisAlignment:CrossAxisAlignment.center,children:[
-      const Text('THINK ATLAS',style:TextStyle(color:Colors.black,fontSize:26,fontWeight:FontWeight.w900,letterSpacing:2)),
+      if(companyLogo!=null && File(companyLogo!).existsSync()) Image.file(File(companyLogo!),height:90,fit:BoxFit.contain),
+      if(companyName.isNotEmpty) Text(companyName,style:const TextStyle(color:Colors.black,fontSize:26,fontWeight:FontWeight.w900)),
       const Divider(color:Color(0xffc49a40),thickness:2),
       Text(kind,style:const TextStyle(color:Color(0xff956a1e),fontSize:22,fontWeight:FontWeight.bold)),
       const SizedBox(height:14),
@@ -1188,7 +1224,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   );
   Widget buildPreview()=>ListView(padding:const EdgeInsets.all(16),children:[
     premiumBriefingHeader('COSS SAFETY BRIEFING'),
-    _briefingDashboard(),
+    OutlinedButton.icon(onPressed:editBranding,icon:const Icon(Icons.business),label:const Text('Optional company letterhead')),
     const Text('COSS SAFETY BRIEFING – DRAFT',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:8),
     const Text('Demonstration / draft only. Check all details against the approved briefing and current site arrangements. Not authority to work.',style:TextStyle(color:Colors.amber)),
@@ -1198,6 +1234,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const SizedBox(height:8),
     FilledButton.icon(onPressed:enhanceBriefing,style:FilledButton.styleFrom(backgroundColor:Colors.amber,foregroundColor:Colors.black),icon:const Icon(Icons.auto_awesome),label:const Text('GENERATE SMART BRIEFING')),
     const SizedBox(height:18),
+    Container(color:Colors.white,padding:const EdgeInsets.all(18),child:DefaultTextStyle(style:const TextStyle(color:Colors.black,fontSize:16,height:1.5),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Text('Morning everyone, I’m ${(notes[keyFor(0,0)]??'').trim().isEmpty ? '[COSS name not entered]' : notes[keyFor(0,0)]!.trim()}, your COSS today. I’ll run through the arrangements. You can ask questions during the briefing or at the end.'),
     ...List.generate(headings.length,(i){
       final active=<String>[];
@@ -1205,14 +1242,14 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         final k=keyFor(i,j);
         final value=(notes[k]??'').trim();
         final extra=(notes['extra:$k']??'').trim();
-        if(crossed.contains(k)||(value.isEmpty && extra.isEmpty))continue;
+        if(k=='0:0'||crossed.contains(k)||(value.isEmpty && extra.isEmpty))continue;
         // Preserve the exact saved value; only shorten surrounding wording.
         active.add('${options[i][j]}: ${value.isEmpty?'':value}${extra.isEmpty?'':' — $extra'}');
       }
       if(active.isEmpty)return const SizedBox.shrink();
       return Padding(padding:const EdgeInsets.only(top:16),child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:const Color(0xff111b21),border:Border.all(color:const Color(0xffc49a40)),borderRadius:BorderRadius.circular(8)),child:Text('${i+1}. ${headings[i]}',style:const TextStyle(color:Color(0xffffd580),fontSize:20,fontWeight:FontWeight.w900))),
+          Text(headings[i],style:const TextStyle(color:Colors.black,backgroundColor:Color(0xffffbd78),fontSize:18,fontWeight:FontWeight.w800)),
           const SizedBox(height:6),
           Text(active.join('; ')),
         ]));
