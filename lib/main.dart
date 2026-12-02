@@ -29,7 +29,7 @@ const options = <List<String>>[
   ['Designated access','Designated egress','Walking route','Crossing point','Other'],
   ['Moving trains','Uneven ballast','Limited clearance','Noise','Poor visibility','Other'],
   ['25,000 V overhead line equipment','Nine-foot rule: verify applicability against current rules','DC third rail','DC fourth rail','Isolation arrangements','Return current / bonding','Other'],
-  ['RRV','On-track machine','MEWP','Excavator','Rail grinder','Rail saw','Impact wrench','Generator','Lighting tower','Hand tools','Other'],
+  ['RRV','On-track machine','MEWP','Excavator','Rail grinder','Rail saw','Impact wrench','Generator','Lighting tower','Hand tools','Other','Lipping machine (MC3)','Profile machine (MV3)'],
   ['High-visibility clothing','Safety footwear','Helmet','Gloves','Eye protection','Hearing protection','Other'],
   ['Rain','Snow / ice','Wind','Fog','Poor lighting','Other'],
   ['Emergency contact','Emergency access','Meeting point','Evacuation route','Other'],
@@ -91,10 +91,10 @@ const quickChoices = <String,List<String>>{
   '6:3':['DC fourth rail'],
   '6:4':['Electrical isolation arrangements','Isolation reference / permit number'],
   '6:5':['Return current / bonding'],
-  '6:6':['Other electrical hazards'],
+  
   '7:0':['RRV'],'7:1':['On-track machine'],'7:2':['MEWP'],'7:3':['Excavator'],
   '7:4':['Rail grinder'],'7:5':['Rail saw'],'7:6':['Impact wrench'],'7:7':['Generator'],
-  '7:8':['Lighting tower'],'7:9':['Hand tools'],'7:10':['Lipping machine','Other'],
+  '7:8':['Lighting tower'],'7:9':['Hand tools'],'7:11':['Lipping machine (MC3)'],'7:12':['Profile machine (MV3)'],
   '8:0':['High-visibility clothing'],'8:1':['Safety footwear'],'8:2':['Helmet'],
   '8:3':['Gloves'],'8:4':['Eye protection'],'8:5':['Hearing protection'],
   '8:6':['Respiratory protection','Other'],
@@ -322,6 +322,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           Text(cossProfilePts.isEmpty?'PTS number required':'PTS: $cossProfilePts',style:const TextStyle(color:Colors.white70)),
           const Text('Hold 3 seconds to edit profile',style:TextStyle(color:Colors.white54,fontSize:11)),
         ])),
+        const SizedBox(width:8),
+        Flexible(child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[const Icon(Icons.phone,color:Color(0xffffd580),size:24),const SizedBox(width:6),Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(cossProfilePhone.isEmpty?'Add phone':cossProfilePhone,style:const TextStyle(color:Color(0xffffd580),fontSize:24,fontWeight:FontWeight.bold))))])),
       ])));
 
   String keyFor(int i,int j) => '$i:$j';
@@ -851,21 +853,21 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
               });
               save();
             })).toList()),
-      if(openSubject==k && choices.contains('Other')) const SizedBox(height:6),
-      if(openSubject==k && choices.contains('Other')) TextFormField(key:ValueKey('extra-choice-$k'),initialValue:notes['extra:$k']??'',style:const TextStyle(color:Colors.black),
-        decoration:const InputDecoration(hintText:'Other / site-specific details (optional)',isDense:true),
+      if(openSubject==k && (choices.contains('Other') || (k=='6:4' && current.contains('Isolation reference / permit number')))) const SizedBox(height:6),
+      if(openSubject==k && (choices.contains('Other') || (k=='6:4' && current.contains('Isolation reference / permit number')))) TextFormField(key:ValueKey('extra-choice-$k'),initialValue:notes['extra:$k']??'',style:const TextStyle(color:Colors.black),
+        decoration:InputDecoration(hintText:k=='6:4'?'Enter isolation reference / permit number':'Other / site-specific details (optional)',isDense:true),
         onChanged:(value){notes['extra:$k']=value;save();}),
     ]);
   }
   Widget field(int i,int j) {
-    final k=keyFor(i,j), label=options[i][j], excluded=crossed.contains(k);
+    final k=keyFor(i,j), label=k=='6:6'?'Other electrical hazards':options[i][j], excluded=crossed.contains(k);
     if((i==0 && (j==0||j==6)) || (i==3 && (j==1||j==2))) return const SizedBox.shrink();
     // Selection-only for standard briefing checks; site-specific data stays editable.
     const manualFields=<String>{
       '0:0','0:1','0:2','0:3','0:4','0:5','0:6','0:7','0:8',
       '1:0','1:1','1:2','1:3','1:5',
       '2:2','2:3','2:4','3:1','3:3',
-      '4:0','4:1','4:3','4:4',
+      '4:0','4:1','4:3','4:4','6:6','7:10',
       '10:0','10:1','10:2','10:3','10:4',
       '11:0','11:1','11:2','11:3','11:4',
       '14:2','16:0','17:0','17:1','17:3',
