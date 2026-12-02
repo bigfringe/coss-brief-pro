@@ -109,9 +109,11 @@ class CossApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     title: 'COSS Brief Pro', theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffd8a93b), brightness: Brightness.dark),
-      scaffoldBackgroundColor: const Color(0xff111214), useMaterial3: true,
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xff191a1d), foregroundColor: Color(0xffe9c77c), elevation: 0),
-      cardTheme: CardThemeData(color: const Color(0xff202124), elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xff665334)))),
+      scaffoldBackgroundColor: const Color(0xff0b0c0e), useMaterial3: true,
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xff101114), foregroundColor: Color(0xffe9c77c), elevation: 0, titleTextStyle: TextStyle(color: Color(0xffe9c77c), fontSize: 22, fontWeight: FontWeight.w800)),
+      cardTheme: CardThemeData(color: const Color(0xff141518), elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xffb88b39), width: 1.5))),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: const Color(0xffe5bd68), foregroundColor: const Color(0xff17130c), minimumSize: const Size(0, 52), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+      expansionTileTheme: const ExpansionTileThemeData(iconColor: Color(0xffe9c77c), collapsedIconColor: Color(0xffe9c77c)),
       inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:Colors.white,hintStyle:const TextStyle(color:Colors.black54),labelStyle:const TextStyle(color:Colors.black),enabledBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),focusedBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffffd580),width:2.5),borderRadius:BorderRadius.circular(12)))),
     home: const BriefingHome());
 }
@@ -751,7 +753,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     padding:const EdgeInsets.all(12),child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('19. Five-Mile Diagrams',style:TextStyle(
-        color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w900)),
+        color:Color(0xffe9c77c),fontSize:20,fontWeight:FontWeight.w800)),
       const SizedBox(height:4),
       ...List<Widget>.generate(3, diagramSlot),
     ])));
@@ -814,7 +816,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final current=(notes[k]??'').split(', ').where((v)=>v.trim().isNotEmpty).toSet();
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Container(decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),
-        child:ExpansionTile(iconColor:const Color(0xffad812c),collapsedIconColor:const Color(0xffad812c),
+        child:ExpansionTile(tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3), shape: const Border(), collapsedShape: const Border(), iconColor:const Color(0xffad812c),collapsedIconColor:const Color(0xffad812c),
           title:Text(current.isEmpty?'Select $label':current.join(', '),style:const TextStyle(color:Colors.black,fontWeight:FontWeight.w600,fontSize:16)),
           children:choices.map((choice)=>tapChoice(
             
@@ -877,8 +879,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(singleChoice != null && singleChoice.length == 1) {
       final choice = singleChoice.single;
       final selected = !excluded && (notes[k] ?? '').split(', ').contains(choice);
-      return tapChoice(
-        title: Text(choice),
+      return SizedBox(width: double.infinity, child: tapChoice(
+        title: Text(choice, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700)),
         value: selected,
         onChanged: (value) {
           setState(() {
@@ -893,7 +895,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           });
           save();
         },
-      );
+      ));
     }
     if(quickChoices.containsKey(k)) {
       return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: quickChoiceField(k,label));
