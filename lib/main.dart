@@ -173,7 +173,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:name,decoration:const InputDecoration(labelText:'Company name'),style:const TextStyle(color:Colors.black)),
         if(logo!=null && File(logo!).existsSync()) Image.file(File(logo!),height:90,fit:BoxFit.contain),
-        TextButton.icon(icon:const Icon(Icons.image),label:const Text('Choose company logo'),onPressed:() async {
+        TextButton.icon(icon:const Icon(Icons.image),label:const Text('Replace with company logo'),onPressed:() async {
           final picked=await ImagePicker().pickImage(source:ImageSource.gallery,maxWidth:1600);
           if(picked==null)return;
           final dir=await getApplicationDocumentsDirectory();
@@ -1163,7 +1163,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     padding:const EdgeInsets.all(18),
     decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40),width:2),borderRadius:BorderRadius.circular(20)),
     child:Column(crossAxisAlignment:CrossAxisAlignment.center,children:[
-      if(companyLogo!=null && File(companyLogo!).existsSync()) Image.file(File(companyLogo!),height:90,fit:BoxFit.contain),
+      if(companyLogo!=null && File(companyLogo!).existsSync()) Image.file(File(companyLogo!),height:90,fit:BoxFit.contain) else const Text('COSS BRIEF PRO',style:TextStyle(color:Color(0xff9a7227),fontSize:25,fontWeight:FontWeight.w900,letterSpacing:2)),
       if(companyName.isNotEmpty) Text(companyName,style:const TextStyle(color:Colors.black,fontSize:26,fontWeight:FontWeight.w900)),
       const Divider(color:Color(0xffc49a40),thickness:2),
       Text(kind,style:const TextStyle(color:Color(0xff956a1e),fontSize:22,fontWeight:FontWeight.bold)),
