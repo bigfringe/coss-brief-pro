@@ -511,39 +511,20 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     }
   }
 
-  Widget resetButton({bool compact = false}) => Tooltip(
-    message: 'Hold for 5 seconds to reset the entire briefing',
-    child: Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: (_) => beginResetHold(),
-      onPointerUp: (_) => cancelResetHold(),
-      onPointerCancel: (_) => cancelResetHold(),
-      child: compact
-        ? IconButton(
-            onPressed: () {},
-            tooltip: 'Reset briefing',
-            icon: const Icon(Icons.restart_alt, color: Color(0xffe9c77c), size: 30))
-        : SizedBox(
-            width: double.infinity,
-            height: 64,
-            child: FilledButton.tonal(
-              onPressed: () {},
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Image.asset('Screenshot_20261101_142524_com_google_android_googlequicksearchbox_GoogleAppActivi_edit_959661593088761.jpg',
-                    width: 56, height: 56, fit: BoxFit.contain),
-                  const SizedBox(width: 12),
-                  const Flexible(
-                    child: Text('HOLD FOR 5 SECONDS TO RESET BRIEFING',
-                      textAlign: TextAlign.center),
-                  ),
-                ],
-              ),
-            ),
+  Widget resetButton({bool compact = false}) => compact
+      ? IconButton(
+          onPressed: resetting ? null : () => unawaited(confirmFullReset()),
+          tooltip: 'Reset current briefing (confirmation required)',
+          icon: const Icon(Icons.restart_alt, color: Color(0xffe9c77c), size: 30))
+      : SizedBox(
+          width: double.infinity,
+          height: 64,
+          child: FilledButton.tonal(
+            onPressed: resetting ? null : () => unawaited(confirmFullReset()),
+            child: const Text('RESET CURRENT BRIEFING',
+                textAlign: TextAlign.center),
           ),
-    ),
-  );
+        );
   Future<void> load() async {
     final p=await SharedPreferences.getInstance();
     final dir=await getApplicationDocumentsDirectory();
