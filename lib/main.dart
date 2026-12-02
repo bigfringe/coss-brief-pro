@@ -388,7 +388,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       '5:1': "Uneven ballast and wet walking surfaces",
       '5:5': "Sharp edges and manual handling",
       '6:0': "25,000 volt overhead line equipment. Please treat as live and be aware of the nine-foot rule",
-      '6:1': "Be aware of the nine-foot rule",
+      '6:1': "",
       '7:9': "Inspection gauges and hand tools",
       '8:0': "High-visibility clothing",
       '8:1': "Safety footwear",
@@ -402,7 +402,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       '10:3': "Leave by the agreed walking route to compound gate A",
       '11:0': "Michael Turner",
       '11:1': "First aid kit in COSS bag",
-      '11:2': "Nearest hospital: confirm local A&E and route against current work pack before operational use",
+      '11:2': "",
       '12:0': "Mobile phone; confirm contact details before work",
       '12:2': "Face-to-face briefing",
       '12:3': "Stop work if communication is lost",
@@ -1055,6 +1055,34 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(e.isNotEmpty && norm(e)!=norm(v) && norm(e)!=norm(main)) main='$main — $e';
     return main;
   }
+  String spokenSection(int i, List<String> items) {
+    if(items.isEmpty) return '';
+    final joined=items.join('; ');
+    if(i==11) {
+      final first=(notes['11:0']??'').trim();
+      final kit=(notes['11:1']??'').trim();
+      final hospital=(notes['11:2']??'').trim();
+      final parts=<String>[];
+      if(first.isNotEmpty)parts.add('Our first aider today is $first.');
+      if(kit.isNotEmpty)parts.add('The first aid kit is $kit.');
+      if(hospital.isNotEmpty && !hospital.toLowerCase().contains('confirm local'))parts.add('Our nearest hospital is $hospital.');
+      return parts.join(' ');
+    }
+    if(i==6) {
+      final unique=<String>[];
+      for(final item in items) {
+        if(item.toLowerCase().contains('nine-foot rule') && unique.any((x)=>x.toLowerCase().contains('nine-foot rule'))) continue;
+        unique.add(item);
+      }
+      return unique.join('. ').replaceAll(RegExp(r'\\.\\s*\\.'), '.');
+    }
+    if(i==10) return items.join('. ');
+    if(i==5) return 'The hazards to be aware of today are $joined.';
+    if(i==7) return 'The plant and equipment for this job are $joined.';
+    if(i==8) return 'The PPE required today is $joined.';
+    if(i==9) return 'The conditions today are $joined.';
+    return joined;
+  }
   // Spoken presentation is deterministic and offline: every saved active item
   // appears verbatim, without AI inventing or dropping safety-critical details.
   Future<void> enhanceBriefing() async {
@@ -1201,7 +1229,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(headings[i],style:const TextStyle(color:Colors.black,backgroundColor:Color(0xffffbd78),fontSize:18,fontWeight:FontWeight.w800)),
           const SizedBox(height:6),
-          Text(active.join('; ')),
+          Text(spokenSection(i,active)),
         ]));
     }),
     const SizedBox(height:24),
