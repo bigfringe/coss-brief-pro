@@ -6,7 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Locally stored briefing recipients. Selecting a person is not evidence
 /// of briefing delivery, receipt or understanding.
 class BriefingRecipientsPage extends StatefulWidget {
-  const BriefingRecipientsPage({super.key});
+  const BriefingRecipientsPage({super.key, this.selectForSms = false});
+  final bool selectForSms;
   @override
   State<BriefingRecipientsPage> createState() => _BriefingRecipientsPageState();
 }
@@ -42,25 +43,28 @@ class _BriefingRecipientsPageState extends State<BriefingRecipientsPage> {
     var name = current?['name'] ?? '';
     var phone = current?['phone'] ?? '';
     var type = current?['type'] ?? 'Briefing recipient';
+    String? error;
     final result = await showDialog<Map<String,String>>(context: context, builder: (ctx) =>
       StatefulBuilder(builder: (ctx, update) => AlertDialog(
         title: Text(index == null ? 'Add saved number' : 'Edit saved number'),
+        scrollable: true,
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextFormField(initialValue: name, onChanged: (v) => name = v, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
           TextFormField(initialValue: phone, onChanged: (v) => phone = v, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile number')),
           DropdownButtonFormField<String>(
-            initialValue: type,
+            value: type,
             items: const ['Briefing recipient', 'Emergency contact']
               .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
             onChanged: (v) { if (v != null) update(() => type = v); },
           ),
+          if (error != null) Text(error!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(onPressed: () {
             final n = name.trim(), p = phone.trim();
             if (n.isEmpty || !RegExp(r'^\+?[0-9 ()-]{7,20}$').hasMatch(p)) {
-              ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Enter a name and valid phone number')));
+              update(() => error = 'Enter a name and valid phone number');
               return;
             }
             Navigator.pop(ctx, {'name': n, 'phone': p, 'type': type});
@@ -85,7 +89,7 @@ class _BriefingRecipientsPageState extends State<BriefingRecipientsPage> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Saved recipients & emergency numbers')),
+    appBar: AppBar(title: Text(widget.selectForSms ? 'Select SMS recipient' : 'Saved recipients & emergency numbers')),
     floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.person_add), label: const Text('Add number')),
     body: ListView(children: [
       const Padding(padding: EdgeInsets.all(16), child: Text(
@@ -97,9 +101,11 @@ class _BriefingRecipientsPageState extends State<BriefingRecipientsPage> {
         for (var i = 0; i < people.length; i++)
           if (people[i]['type'] == type)
             ListTile(
+              onTap: widget.selectForSms ? () => Navigator.pop(context, people[i]['phone']) : null,
               title: Text(people[i]['name'] ?? ''),
               subtitle: Text(people[i]['phone'] ?? ''),
               trailing: Wrap(children: [
+                if (widget.selectForSms) IconButton(tooltip: 'Send emergency text', icon: const Icon(Icons.sms_outlined), onPressed: () => Navigator.pop(context, people[i]['phone'])),
                 IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit), onPressed: () => _edit(i)),
                 IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline), onPressed: () => _delete(i)),
               ]),
