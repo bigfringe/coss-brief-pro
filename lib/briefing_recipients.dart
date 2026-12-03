@@ -39,15 +39,15 @@ class _BriefingRecipientsPageState extends State<BriefingRecipientsPage> {
   }
   Future<void> _edit([int? index]) async {
     final current = index == null ? null : people[index];
-    final name = TextEditingController(text: current?['name'] ?? '');
-    final phone = TextEditingController(text: current?['phone'] ?? '');
+    var name = current?['name'] ?? '';
+    var phone = current?['phone'] ?? '';
     var type = current?['type'] ?? 'Briefing recipient';
     final result = await showDialog<Map<String,String>>(context: context, builder: (ctx) =>
       StatefulBuilder(builder: (ctx, update) => AlertDialog(
         title: Text(index == null ? 'Add saved number' : 'Edit saved number'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
-          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile number')),
+          TextFormField(initialValue: name, onChanged: (v) => name = v, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
+          TextFormField(initialValue: phone, onChanged: (v) => phone = v, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile number')),
           DropdownButtonFormField<String>(
             initialValue: type,
             items: const ['Briefing recipient', 'Emergency contact']
@@ -58,7 +58,7 @@ class _BriefingRecipientsPageState extends State<BriefingRecipientsPage> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(onPressed: () {
-            final n = name.text.trim(), p = phone.text.trim();
+            final n = name.trim(), p = phone.trim();
             if (n.isEmpty || !RegExp(r'^\+?[0-9 ()-]{7,20}$').hasMatch(p)) {
               ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Enter a name and valid phone number')));
               return;
@@ -67,7 +67,6 @@ class _BriefingRecipientsPageState extends State<BriefingRecipientsPage> {
           }, child: const Text('Save')),
         ],
       )));
-    name.dispose(); phone.dispose();
     if (result == null || !mounted) return;
     setState(() { if (index == null) { people.add(result); } else { people[index] = result; } });
     await _persist();
