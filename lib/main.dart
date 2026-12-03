@@ -32,7 +32,7 @@ const options = <List<String>>[
   ['Designated access','Designated egress','Walking route','Crossing point','Other'],
   ['Moving trains','Uneven ballast','Limited clearance','Noise','Poor visibility','Other'],
   ['25,000 V overhead line equipment','Nine-foot rule — maintain required separation from live OLE under the applicable safe system of work','DC third rail','DC fourth rail','Isolation arrangements','Return current / bonding','Other'],
-  ['RRV','OTM on track machine','MEWP','Excavator','Tamper','Rail saw','Impact wrench','Generator','Lighting tower','Hand tools','Stoneblower','Profile machine (MV3)','Other'],
+  ['RRV','OTM on track machine','MEWP','Excavator','Tamper','Rail saw','Impact wrench','Generator','Lighting tower','Hand tools','Stoneblower','Lipping machine (MC3)','Profile machine (MV3)','Other'],
   ['High-visibility clothing','Safety footwear','Helmet','Gloves','Eye protection','Hearing protection','Other'],
   ['Rain','Snow / ice','Wind','Fog','Poor lighting','Other'],
   ['Emergency contact','Emergency access','Meeting point','Evacuation route','Other'],
@@ -97,7 +97,7 @@ const quickChoices = <String,List<String>>{
   
   '7:0':['RRV'],'7:1':['OTM on track machine'],'7:2':['MEWP'],'7:3':['Excavator'],
   '7:4':['Tamper'],'7:5':['Rail saw'],'7:6':['Impact wrench'],'7:7':['Generator'],
-  '7:8':['Lighting tower'],'7:9':['Hand tools'],'7:10':['Stoneblower'],'7:11':['Profile machine (MV3)'],
+  '7:8':['Lighting tower'],'7:9':['Hand tools'],'7:10':['Stoneblower'],'7:11':['Lipping machine (MC3)'],'7:12':['Profile machine (MV3)'],
   '8:0':['High-visibility clothing'],'8:1':['Safety footwear'],'8:2':['Helmet'],
   '8:3':['Gloves'],'8:4':['Eye protection'],'8:5':['Hearing protection'],
   '8:6':['Respiratory protection','Face mask','Air-fed mask','Other'],
