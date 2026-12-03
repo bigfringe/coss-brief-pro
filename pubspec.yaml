@@ -1,7 +1,7 @@
 name: coss_brief_pro
 description: COSS Brief Pro railway briefing prototype (not approved for operational use).
 publish_to: none
-version: 0.1.19+20
+version: 0.1.20+21
 environment:
   sdk: '>=3.4.0 <4.0.0'
 dependencies:
@@ -11,6 +11,8 @@ dependencies:
   image_picker: ^1.1.2
   path_provider: ^2.1.4
   audioplayers: ^6.1.0
+  pdf: ^3.11.1
+  printing: ^5.13.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
