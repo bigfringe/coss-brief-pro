@@ -854,7 +854,29 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   }
   Widget lineSelector(int j) {
     if(j==7)return const SizedBox.shrink();
-    return OutlinedButton(onPressed:showTrackPage,child:const Text('Select open / blocked track IDs'));
+    final blocked=(notes['1:6']??'').trim();
+    final open=(notes['1:7']??'').trim();
+    final filled=blocked.isNotEmpty || open.isNotEmpty;
+    return Padding(
+      padding:const EdgeInsets.symmetric(vertical:6),
+      child:OutlinedButton(
+        onPressed:showTrackPage,
+        style:OutlinedButton.styleFrom(
+          padding:const EdgeInsets.symmetric(horizontal:14,vertical:16),
+          side:BorderSide(color:filled?const Color(0xff3c9565):const Color(0xffffbf47),width:2),
+          shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),
+        ),
+        child:Row(children:[
+          Icon(filled?Icons.check_circle:Icons.circle,color:filled?const Color(0xff3c9565):const Color(0xffffbf47),size:20),
+          const SizedBox(width:10),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('Select track IDs',style:TextStyle(fontWeight:FontWeight.bold)),
+            Text(filled?'Track selections entered':'Awaiting track selection',style:const TextStyle(fontSize:12)),
+          ])),
+          const Icon(Icons.chevron_right),
+        ]),
+      ),
+    );
   }
   Widget quickChoiceField(String k,String label) {
     final choices=quickChoices[k]!;
