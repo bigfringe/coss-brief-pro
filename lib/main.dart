@@ -382,7 +382,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       '1:1': '24M 50Y',
       '1:2': '30M 130Y',
       '1:3': 'Shenfield to Chelmsford — Church Lane access bridge',
-      '1:4': 'Rail grinding with the Harsco S&C rail grinder',
+      '1:4': 'Grinding on points 2349A/B',
       '1:6': 'Up Main and Down Main blocked; no lines open at the worksite',
       '2:0': 'Safeguarded possession — Up Main and Down Main blocked, no open lines',
       '3:0': 'Engineering Supervisor marker boards at each end of the worksite',
