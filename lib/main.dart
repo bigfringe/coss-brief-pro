@@ -78,29 +78,30 @@ const trackIds = <String>[
 // Approved quick-choice categories. Site-specific information remains editable.
 const quickChoices = <String,List<String>>{
   '1:4':['Rail inspection','Track maintenance','Rail grinding','Rail lipping removal','Switch inspection','Track renewal','Other'],
-  '2:0':['Safeguarded possession','Separated possession','Single line possession'],
+  '2:0':['Safeguarded possession — all lines blocked','Separated worksite — open lines elsewhere in possession','Single line possession'],
   '2:1':['Line blockage without additional protection','Line blockage with additional protection'],
-  '3:0':['ES MARKER BOARDS','Worksite limits confirmed','Protection limits to be verified'],
-  '4:2':['Designated walking route','Cess walking route','Four-foot walking route','Authorised crossing point','Other'],
+  '3:0':['ES marker boards','Worksite limits confirmed','Protection limits to be verified'],
+  '3:1':['Site warden required where an adjacent line is open without rigid barriers','Site warden to warn by shouting Get back','Site warden to use an agreed touch warning where appropriate','Site warden to use the agreed machine cut-out where provided'],
+  '4:2':['Designated walking route','Down cess walking route','Up cess walking route','Four-foot walking route','Authorised crossing point','Other'],
   '5:0':['Moving trains','Adjacent open line','On-track plant movements'],
   '5:1':['Uneven ballast','Slips, trips and falls','Wet or slippery surfaces'],
   '5:2':['Limited clearance','Restricted access','Obstructions'],
-  '5:3':['Noise','Machinery noise','Hearing protection required'],
+  '5:3':['Noise','Machinery noise','Hearing protection required','Airborne dust','Flying sparks','Hot metal','Moving machinery','Fire risk','Grinder white lights indicate forward movement; red lights indicate movement away'],
   '5:4':['Poor visibility','Low light','Obscured sighting'],
-  '5:5':['Manual handling','Sharp edges','Flying debris','Hot work','Welding flash','Dust','Other'],
+  '5:5':['Manual handling','Sharp edges','Flying debris','Hot work','Welding flash','Dust','Slips and trips','Machine movement','Fire extinguishers at the worksite','Other'],
   '6:0':['25,000 V overhead line equipment (OLE)'],
   '6:1':['Nine-foot rule (where applicable)'],
-  '6:2':['DC third rail'],
-  '6:3':['DC fourth rail'],
+  '6:2':['DC third rail — check with an approved live-line tester in accordance with the authorised procedure'],
+  '6:3':['DC fourth rail — check with an approved live-line tester in accordance with the authorised procedure'],
   '6:4':['Electrical isolation arrangements','Permit'],
   '6:5':['Return current / bonding'],
   
-  '7:0':['RRV'],'7:1':['On-track machine'],'7:2':['MEWP'],'7:3':['Excavator'],
-  '7:4':['Rail grinder'],'7:5':['Rail saw'],'7:6':['Impact wrench'],'7:7':['Generator'],
+  '7:0':['RRV'],'7:1':['On-track machine','Harsco S&C grinder'],'7:2':['MEWP'],'7:3':['Excavator'],
+  '7:4':['Rail grinder','Harsco S&C rail grinder'],'7:5':['Rail saw'],'7:6':['Impact wrench'],'7:7':['Generator'],
   '7:8':['Lighting tower'],'7:9':['Hand tools'],'7:10':['Lipping machine (MC3)'],'7:11':['Profile machine (MV3)'],
   '8:0':['High-visibility clothing'],'8:1':['Safety footwear'],'8:2':['Helmet'],
   '8:3':['Gloves'],'8:4':['Eye protection'],'8:5':['Hearing protection'],
-  '8:6':['Respiratory protection','Other'],
+  '8:6':['Respiratory protection','Face mask','Air-fed mask','Other'],
   '9:0':['Rain','Wet conditions'],'9:1':['Snow','Ice','Slippery surfaces'],
   '9:2':['Strong wind'],'9:3':['Fog','Reduced visibility'],
   '9:4':['Poor lighting','Darkness'],'9:5':['Heat','Cold','Other'],
@@ -391,7 +392,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       '4:2': 'Access and egress using the Down cess',
       '5:1': 'Slips and trips on uneven walking surfaces',
       '5:3': 'Noise, airborne dust, flying sparks, hot metal, moving machinery and fire risk. Wear ear defenders and face protection as appropriate. Grinder white lights indicate forward movement; red lights indicate movement away. In an incident move to a place of safety and inform the COSS.',
-      '7:1': 'On-track machine (OTM)',
+      '7:1': 'Harsco S&C grinder (on-track machine)',
       '7:9': 'Hand tools and fire extinguishers',
       '7:10': 'MC3 lipping machine',
       '8:0': 'High-visibility clothing',
@@ -1053,6 +1054,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     String norm(String x) => x.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
     String main;
     if(v.isEmpty || norm(v)==norm(l)) { main=l; }
+    else if(l=='DC third rail' || l=='DC fourth rail') { main=v; }
+    else if(l.startsWith('25,000 V overhead') && v.toLowerCase().contains('25,000')) { main=v; }
     else if(norm(v).startsWith('${norm(l)} ') || (l.startsWith('Nine-foot rule') && norm(v).contains('nine foot rule'))) { main=v; }
     else if(norm(l)=='other' || norm(l)=='others' || norm(l).startsWith('other ')) { main=v.isEmpty ? e : v; }
     else if(l=='Rain' && norm(v)=='wet conditions') { main='Wet conditions'; }
