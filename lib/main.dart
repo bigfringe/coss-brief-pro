@@ -26,7 +26,7 @@ const headings = <String>[
 ];
 const options = <List<String>>[
   ['COSS name and PTS number','Engineering Supervisor name','ES contact number','PICOP name','PICOP contact number','Other','COSS contact number','ECO name','ECO contact number'],
-  ['ELR','Start mileage','Finish mileage','Access Point / Egress Point','Work description','Other','Blocked lines at site','Open lines at site'],
+  ['ELR','Start mileage','Finish mileage','Access Point / Egress Point','Nature of Work','Other','Blocked lines at site','Open lines at site'],
   ['Possession','Line blockage','Other authorised arrangement','Other','Line Block Authority Number'],
   ['Protection limits','Reference','Adjacent lines','Other'],
   ['Designated access','Designated egress','Walking route','Crossing point','Other'],
@@ -77,7 +77,6 @@ const trackIds = <String>[
 
 // Approved quick-choice categories. Site-specific information remains editable.
 const quickChoices = <String,List<String>>{
-  '1:4':['Rail inspection','Track maintenance','Rail grinding','Rail lipping removal','Switch inspection','Track renewal','Other'],
   '2:0':['Safeguarded possession — all lines blocked','Separated worksite — open lines elsewhere in possession','Single line possession'],
   '2:1':['Line blockage without additional protection','Line blockage with additional protection'],
   '3:0':['ES marker boards','Worksite limits confirmed','Protection limits to be verified'],
@@ -1050,7 +1049,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
                 initialValue:notes['1:4']??'',
                 style:const TextStyle(color:Colors.black),
                 minLines:2,maxLines:5,
-                decoration:const InputDecoration(hintText:'Describe the work taking place'),
+                decoration:const InputDecoration(hintText:'Enter nature of work, e.g. grinding on points 2349A/B'),
                 onChanged:(value){notes['1:4']=value;if(value.trim().isEmpty){crossed.add('1:4');}else{crossed.remove('1:4');}save();},
               ),
               const SizedBox(height:16),
