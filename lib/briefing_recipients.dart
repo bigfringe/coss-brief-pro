@@ -59,7 +59,7 @@ class _BriefingRecipientsPageState extends State<BriefingRecipientsPage> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(onPressed: () {
             final n = name.text.trim(), p = phone.text.trim();
-            if (n.isEmpty || !RegExp(r'^\+?[0-9 ()-]{7,20}) {
+            if (n.isEmpty || !RegExp(r'^\+?[0-9 ()-]{7,20}$').hasMatch(p)) {
               ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Enter a name and valid phone number')));
               return;
             }
