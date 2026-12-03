@@ -309,7 +309,11 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
              TextField(controller:phone,keyboardType:TextInputType.phone,style:const TextStyle(color:Colors.black),decoration:const InputDecoration(hintText:'Enter contact number')),
           ])),
           actions:[
-            if(!requiredSetup) TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('CANCEL')),
+            if(requiredSetup) TextButton.icon(
+              onPressed:()=>Navigator.pop(ctx,false),
+              icon:const Icon(Icons.skip_next,size:17),
+              label:const Text('Skip for now'),
+            ) else TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('CANCEL')),
             FilledButton(onPressed:(){
               if(name.text.trim().isEmpty || pts.text.trim().isEmpty){
                 ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content:Text('Enter your name and PTS number')));
