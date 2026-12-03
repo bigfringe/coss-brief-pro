@@ -1013,6 +1013,22 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         LinearProgressIndicator(value:reviewing?1:(i+1)/headings.length,color:const Color(0xffd8a93b),backgroundColor:const Color(0xff38332b)),
       ])),
       Expanded(child:ListView(key:ValueKey('brief-page-$i'),padding:const EdgeInsets.all(12),children:[
+        if(!reviewing && i==0)...[
+          Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
+            crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              const Text('ATTACH PERSON AND PHONE NUMBER FOR EMERGENCY DETAILS',
+                style:TextStyle(fontWeight:FontWeight.bold,color:Color(0xffb68b2b))),
+              const SizedBox(height:6),
+              const Text('Add the names and mobile numbers before the briefing. At the end, Send Emergency Details opens a prepared text message.'),
+              const SizedBox(height:8),
+              OutlinedButton.icon(
+                onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BriefingRecipientsPage())),
+                icon:const Icon(Icons.person_add_alt_1),
+                label:const Text('Add or edit recipients'),
+              ),
+            ]))),
+          const SizedBox(height:8),
+        ],
         if(reviewing)...[
           const Text('Review all sections before generating the briefing. Skipped or incomplete information must be checked against the approved safe system of work.',style:TextStyle(color:Colors.amber)),
           ...List.generate(headings.length,(j)=>Card(child:ListTile(
