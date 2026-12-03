@@ -114,8 +114,8 @@ class CossApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffd8a93b), brightness: Brightness.dark),
       scaffoldBackgroundColor: const Color(0xff0b0c0e), useMaterial3: true,
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xff101114), foregroundColor: Color(0xffe9c77c), elevation: 0, titleTextStyle: TextStyle(color: Color(0xffe9c77c), fontSize: 22, fontWeight: FontWeight.w800)),
-      cardTheme: CardThemeData(color: const Color(0xff141518), elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xffb88b39), width: 1.5))),
-      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: const Color(0xffe5bd68), foregroundColor: const Color(0xff17130c), minimumSize: const Size(0, 52), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+      cardTheme: CardThemeData(color: const Color(0xff181b20), elevation: 2, shadowColor: const Color(0x66000000), margin: const EdgeInsets.symmetric(vertical: 5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xffb88b39), width: 1.5))),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: const Color(0xffd9b66f), foregroundColor: const Color(0xff17130c), elevation: 3, shadowColor: const Color(0x66000000), minimumSize: const Size(0, 52), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
       expansionTileTheme: const ExpansionTileThemeData(iconColor: Color(0xffe9c77c), collapsedIconColor: Color(0xffe9c77c)),
       inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:Colors.white,hintStyle:const TextStyle(color:Colors.black54),labelStyle:const TextStyle(color:Colors.black),enabledBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),focusedBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffffd580),width:2.5),borderRadius:BorderRadius.circular(12)))),
     home: const BriefingHome());
@@ -152,7 +152,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final opened = openSubject == key;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(color: const Color(0xfffffdf8), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xffb88b39), width: 1.5)),
+      decoration: BoxDecoration(color: const Color(0xfffffdf8), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xffb88b39), width: 1.5), boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 8, offset: Offset(0, 3))]),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Material(color: const Color(0xfffffdf8), child: ListTile(
@@ -1327,7 +1327,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     Text('Morning everyone, I’m ${(notes[keyFor(0,0)]??'').trim().isEmpty ? '[COSS name not entered]' : notes[keyFor(0,0)]!.trim()}, your COSS today. I’ll run through the arrangements. Please hold your questions until the end of the briefing.'),
     if(!crossed.contains('1:4') && (notes['1:4']??'').trim().isNotEmpty)...[
       const SizedBox(height:16),
-      const Text('Nature of Work',style:TextStyle(color:Colors.black,backgroundColor:Color(0xffffbd78),fontSize:18,fontWeight:FontWeight.w800)),
+      const Text('Nature of Work',style:TextStyle(color:Colors.black,backgroundColor:Color(0xffffdfb5),fontSize:18,fontWeight:FontWeight.w800)),
       const SizedBox(height:6),
       Text((notes['1:4']??'').trim()),
     ],
@@ -1344,7 +1344,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       if(active.isEmpty)return const SizedBox.shrink();
       return Padding(padding:const EdgeInsets.only(top:16),child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(headings[i],style:const TextStyle(color:Colors.black,backgroundColor:Color(0xffffbd78),fontSize:18,fontWeight:FontWeight.w800)),
+          Text(headings[i],style:const TextStyle(color:Colors.black,backgroundColor:Color(0xffffdfb5),fontSize:18,fontWeight:FontWeight.w800)),
           const SizedBox(height:6),
           Text(spokenSection(i,active)),
         ]));
