@@ -1,3 +1,4 @@
+import 'emergency_send_log.dart';
 import 'briefing_recipients.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
@@ -136,6 +137,10 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   @override void didChangeAppLifecycleState(AppLifecycleState state){if(loaded && !resetting && (state==AppLifecycleState.inactive || state==AppLifecycleState.paused)){save();}}
   final AudioPlayer hornPlayer = AudioPlayer();
   final Map<String,String> notes = {};
+  List<EmergencySendRecord> emergencySendRecords = [];
+  String get emergencyBriefingId => (startTime?.toIso8601String() ?? 'draft') + '_' + (notes['1:0'] ?? '') + '_' + (notes['1:1'] ?? '');
+  Future<void> refreshEmergencySendRecords() async { final records = await EmergencySendLog.load(emergencyBriefingId); if(mounted) setState(() => emergencySendRecords = records); }
+
   final Map<String,TextEditingController> controllers = {};
   Future<void> pendingSave = Future<void>.value();
   final Set<String> crossed = {};
@@ -1209,12 +1214,30 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       }
     }
     final message = lines.join('\n');
-    final phone = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const BriefingRecipientsPage(selectForSms: true)));
-    if (!mounted || phone == null) return;
+    final selected = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const BriefingRecipientsPage(selectForSms: true)));
+    if (!mounted || selected == null) return;
+    final recipient = Map<String, dynamic>.from(jsonDecode(selected) as Map);
+    final phone = (recipient['phone'] ?? '').toString();
+    final name = (recipient['name'] ?? '').toString();
+    if (phone.isEmpty || name.isEmpty) return;
     try {
       final uri = Uri(scheme: 'sms', path: phone.replaceAll(RegExp(r'[^0-9+]'), ''), query: 'body=${Uri.encodeComponent(message)}');
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
         throw StateError('No SMS app available');
+      }
+      if (!mounted) return;
+      // The SMS URI only opens the composer. The platform cannot verify delivery.
+      final confirmed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('Confirm emergency text'),
+        content: Text('Did you press Send in your messaging app to send the emergency details to $name ($phone)? Opening the messaging app alone does not count.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not sent')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('I sent it')),
+        ],
+      ));
+      if (confirmed == true) {
+        await EmergencySendLog.append(emergencyBriefingId, EmergencySendRecord(name, phone, DateTime.now()));
+        await refreshEmergencySendRecords();
       }
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open text messaging. Use your phone messaging app.')));
@@ -1230,7 +1253,16 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(widget.trainingExample) const Text('EXAMPLE BRIEFING',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
     FilledButton.icon(onPressed:archiveBriefing,icon:const Icon(Icons.save),label:const Text('SAVE BRIEFING')),
     const SizedBox(height:8),
-    FilledButton.icon(onPressed:sendEmergencyText,icon:const Icon(Icons.sms_outlined),label:const Text('SEND EMERGENCY TEXT')),
+    FilledButton.icon(
+      onPressed:sendEmergencyText,
+      style:FilledButton.styleFrom(backgroundColor: emergencySendRecords.isEmpty ? Colors.orange : Colors.green,foregroundColor:Colors.white),
+      icon:Icon(emergencySendRecords.isEmpty ? Icons.notifications_active : Icons.check_circle),
+      label:Text(emergencySendRecords.isEmpty ? 'SEND EMERGENCY TEXT — PENDING' : 'SEND EMERGENCY TEXT — RECORDED'),
+    ),
+    FutureBuilder<List<EmergencySendRecord>>(
+      future:EmergencySendLog.load(emergencyBriefingId),
+      builder:(context,snapshot)=>EmergencySendHistory(records:snapshot.data ?? emergencySendRecords),
+    ),
     const SizedBox(height:8),
     OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BriefingRecipientsPage())),icon:const Icon(Icons.contacts),label:const Text('SAVED RECIPIENTS & EMERGENCY NUMBERS')),
     const SizedBox(height:8),
