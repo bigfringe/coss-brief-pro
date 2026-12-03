@@ -1,4 +1,7 @@
 import 'briefing_recipients.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -1202,6 +1205,45 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       Text('ELR: ${notes['1:0']??'—'}   |   Location: ${notes['1:3']??'—'}',style:const TextStyle(color:Colors.black87)),
     ]),
   );
+  Future<void> exportBriefingPdf({required bool share}) async {
+    try {
+      final doc = pw.Document();
+      pw.MemoryImage? logo;
+      if (companyLogo != null && File(companyLogo!).existsSync()) {
+        logo = pw.MemoryImage(await File(companyLogo!).readAsBytes());
+      }
+      String clean(String s) => s.replaceAll('’', "'").replaceAll('‘', "'").replaceAll('–', '-').replaceAll('—', '-').replaceAll('…', '...');
+      final rows = <pw.Widget>[
+        if (logo != null) pw.Center(child: pw.Image(logo, height: 65)),
+        if (companyName.isNotEmpty) pw.Text(clean(companyName), style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+        pw.Text('COSS SAFETY BRIEFING', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
+        pw.Text(widget.trainingExample ? 'TRAINING EXAMPLE - NOT AUTHORITY TO WORK' : 'DRAFT - NOT AUTHORITY TO WORK', style: const pw.TextStyle(color: PdfColors.red900)),
+        pw.Text('Check all details against approved arrangements before use.'),
+        pw.SizedBox(height: 10),
+      ];
+      for (var i = 0; i < headings.length; i++) {
+        rows.add(pw.Container(width: double.infinity, padding: const pw.EdgeInsets.all(6), color: PdfColors.orange100, child: pw.Text(clean(headings[i]), style: pw.TextStyle(fontWeight: pw.FontWeight.bold))));
+        for (var j = 0; j < options[i].length; j++) {
+          final k = keyFor(i,j);
+          final value = (notes[k] ?? '').trim();
+          final extra = (notes['extra:$k'] ?? '').trim();
+          final recorded = crossed.contains(k) ? 'Marked not applicable - verify' : (value.isEmpty && extra.isEmpty ? 'Not recorded - verify' : [value, extra].where((v) => v.isNotEmpty).join(' - '));
+          rows.add(pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 3), child: pw.Text(clean('${options[i][j]}: $recorded'))));
+        }
+        rows.add(pw.SizedBox(height: 8));
+      }
+      doc.addPage(pw.MultiPage(pageFormat: PdfPageFormat.a4, maxPages: 100, build: (_) => rows, footer: (ctx) => pw.Text('COSS Brief Pro | Draft | Page ${ctx.pageNumber} of ${ctx.pagesCount}')));
+      final bytes = await doc.save();
+      if (!mounted) return;
+      if (share) {
+        await Printing.sharePdf(bytes: bytes, filename: 'COSS_briefing.pdf');
+      } else {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: const Text('Briefing PDF')), body: PdfPreview(build: (_) async => bytes, canChangePageFormat: false, canChangeOrientation: false, pdfFileName: 'COSS_briefing.pdf'))));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF could not be opened: $e')));
+    }
+  }
   Widget buildPreview()=>ListView(padding:const EdgeInsets.all(16),children:[
     premiumBriefingHeader('COSS SAFETY BRIEFING'),
     OutlinedButton.icon(onPressed:editBranding,icon:const Icon(Icons.business),label:const Text('Optional company letterhead')),
@@ -1211,6 +1253,10 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const SizedBox(height:12),
     if(widget.trainingExample) const Text('EXAMPLE BRIEFING',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
     FilledButton.icon(onPressed:archiveBriefing,icon:const Icon(Icons.save),label:const Text('SAVE BRIEFING')),
+    const SizedBox(height:8),
+    FilledButton.icon(onPressed:()=>exportBriefingPdf(share:false),icon:const Icon(Icons.picture_as_pdf),label:const Text('GENERATE PDF')),
+    const SizedBox(height:8),
+    FilledButton.icon(onPressed:()=>exportBriefingPdf(share:true),icon:const Icon(Icons.share),label:const Text('SHARE PDF')),
     const SizedBox(height:8),
     OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BriefingRecipientsPage())),icon:const Icon(Icons.contacts),label:const Text('SAVED RECIPIENTS & EMERGENCY NUMBERS')),
     const SizedBox(height:8),
