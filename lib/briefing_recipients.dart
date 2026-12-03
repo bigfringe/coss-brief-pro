@@ -101,11 +101,11 @@ class _BriefingRecipientsPageState extends State<BriefingRecipientsPage> {
         for (var i = 0; i < people.length; i++)
           if (people[i]['type'] == type)
             ListTile(
-              onTap: widget.selectForSms ? () => Navigator.pop(context, people[i]['phone']) : null,
+              onTap: widget.selectForSms ? () => Navigator.pop(context, jsonEncode({'name':people[i]['name'],'phone':people[i]['phone']})) : null,
               title: Text(people[i]['name'] ?? ''),
               subtitle: Text(people[i]['phone'] ?? ''),
               trailing: Wrap(children: [
-                if (widget.selectForSms) IconButton(tooltip: 'Send emergency text', icon: const Icon(Icons.sms_outlined), onPressed: () => Navigator.pop(context, people[i]['phone'])),
+                if (widget.selectForSms) IconButton(tooltip: 'Send emergency text', icon: const Icon(Icons.sms_outlined), onPressed: () => Navigator.pop(context, jsonEncode({'name':people[i]['name'],'phone':people[i]['phone']}))),
                 IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit), onPressed: () => _edit(i)),
                 IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline), onPressed: () => _delete(i)),
               ]),
