@@ -52,7 +52,7 @@ class _BriefingRecipientsPageState extends State<BriefingRecipientsPage> {
           TextFormField(initialValue: name, onChanged: (v) => name = v, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
           TextFormField(initialValue: phone, onChanged: (v) => phone = v, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile number')),
           DropdownButtonFormField<String>(
-            value: type,
+            initialValue: type,
             items: const ['Briefing recipient', 'Emergency contact']
               .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
             onChanged: (v) { if (v != null) update(() => type = v); },
