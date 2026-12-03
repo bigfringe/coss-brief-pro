@@ -1042,7 +1042,21 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             Text('${i+1}. ${headings[i]}',style:const TextStyle(color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w800)),
             const SizedBox(height:12),
-            ...(i==0?<int>[0,6,1,2,3,4,7,8,5]:i==1?<int>[0,6,7,1,2,3,4,5]:List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1&&(j==6||j==7))?lineSelector(j):field(i,j)),
+            if(i==1)...[
+              const Text('NATURE OF WORK',style:TextStyle(color:Color(0xffe9c77c),fontWeight:FontWeight.w800,fontSize:18)),
+              const SizedBox(height:8),
+              TextFormField(
+                key:const ValueKey('nature-of-work'),
+                initialValue:notes['1:4']??'',
+                style:const TextStyle(color:Colors.black),
+                minLines:2,maxLines:5,
+                decoration:const InputDecoration(hintText:'Describe the work taking place'),
+                onChanged:(value){notes['1:4']=value;if(value.trim().isEmpty){crossed.add('1:4');}else{crossed.remove('1:4');}save();},
+              ),
+              const SizedBox(height:16),
+              const Text('WORK LOCATION AND DETAILS',style:TextStyle(color:Color(0xffe9c77c),fontWeight:FontWeight.w800,fontSize:18)),
+            ],
+            ...(i==0?<int>[0,6,1,2,3,4,7,8,5]:i==1?<int>[0,6,7,1,2,3,5]:List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1&&(j==6||j==7))?lineSelector(j):field(i,j)),
           ]))),
         ],
       ])),
@@ -1282,14 +1296,20 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     FilledButton.icon(onPressed:enhanceBriefing,style:FilledButton.styleFrom(backgroundColor:Colors.amber,foregroundColor:Colors.black),icon:const Icon(Icons.auto_awesome),label:const Text('GENERATE SMART BRIEFING')),
     const SizedBox(height:18),
     Container(color:Colors.white,padding:const EdgeInsets.all(18),child:DefaultTextStyle(style:const TextStyle(color:Colors.black,fontSize:16,height:1.5),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Text('Morning everyone, I’m ${(notes[keyFor(0,0)]??'').trim().isEmpty ? '[COSS name not entered]' : notes[keyFor(0,0)]!.trim()}, your COSS today. I’ll run through the arrangements. You can ask questions during the briefing or at the end.'),
+    Text('Morning everyone, I’m ${(notes[keyFor(0,0)]??'').trim().isEmpty ? '[COSS name not entered]' : notes[keyFor(0,0)]!.trim()}, your COSS today. I’ll run through the arrangements. Please hold your questions until the end of the briefing.'),
+    if(!crossed.contains('1:4') && (notes['1:4']??'').trim().isNotEmpty)...[
+      const SizedBox(height:16),
+      const Text('Nature of Work',style:TextStyle(color:Colors.black,backgroundColor:Color(0xffffbd78),fontSize:18,fontWeight:FontWeight.w800)),
+      const SizedBox(height:6),
+      Text((notes['1:4']??'').trim()),
+    ],
     ...List.generate(headings.length,(i){
       final active=<String>[];
       for(var j=0;j<options[i].length;j++){
         final k=keyFor(i,j);
         final value=(notes[k]??'').trim();
         final extra=(notes['extra:$k']??'').trim();
-        if(k=='0:0'||crossed.contains(k)||(value.isEmpty && extra.isEmpty))continue;
+        if(k=='0:0'||k=='1:4'||crossed.contains(k)||(value.isEmpty && extra.isEmpty))continue;
         // Preserve the exact saved value; only shorten surrounding wording.
         active.add(briefingItem(options[i][j],value,extra));
       }
