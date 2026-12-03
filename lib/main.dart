@@ -708,46 +708,34 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   }
   List<BriefQuestion> generateSafetyQuestions() {
     final pool=<BriefQuestion>[];
-    // Build questions from safety details actually entered in the briefing.
-    for(var i=2;i<headings.length;i++) {
-      for(var j=0;j<options[i].length;j++) {
-        final key=keyFor(i,j);
-        final value=(notes[key]??(key=='0:7'?notes['6:7']:key=='0:8'?notes['6:8']:null)??'').trim();
-        final label=options[i][j];
-        if(crossed.contains(key) || value.isEmpty || label=='Other') continue;
-        pool.add(BriefQuestion(
-          'According to this briefing, what is recorded for $label?',
-          value,
-        ));
+    String recorded(String k) {
+      if(crossed.contains(k)) return '';
+      return [(notes[k]??'').trim(),(notes['extra:$k']??'').trim()].where((v)=>v.isNotEmpty).join(' — ');
+    }
+    void add(String question,List<String> keys) {
+      final answers=<String>[];
+      for(final k in keys) {
+        final value=recorded(k);
+        if(value.isEmpty) continue;
+        final parts=k.split(':');
+        answers.add('${options[int.parse(parts[0])][int.parse(parts[1])]}: $value');
       }
+      if(answers.isNotEmpty) pool.add(BriefQuestion(question,answers.join('\n')));
     }
-    pool.shuffle();
-    final questions=pool.take(3).toList();
-    // If few details have been entered, fill remaining questions with general
-    // safe-response checks rather than inventing site-specific answers.
-    final fallback=<BriefQuestion>[
-      const BriefQuestion(
-        'What should you do if any part of this briefing is unclear?',
-        'Ask the COSS to explain it and make sure you understand before work starts.',
-      ),
-      const BriefQuestion(
-        'What should you do if the site conditions change or become unsafe?',
-        'Stop and tell the COSS so the arrangements can be reviewed and the team rebriefed.',
-      ),
-      const BriefQuestion(
-        'If an emergency occurs, which arrangements should you follow?',
-        'Follow the emergency arrangements recorded in this briefing and contact the named responsible person.',
-      ),
-      const BriefQuestion(
-        'Before starting work, what should you do if the protection or authority is not clear?',
-        'Do not start. Check with the COSS and wait until the arrangements are confirmed.',
-      ),
-    ]..shuffle();
-    while(questions.length<3 && fallback.isNotEmpty) {
-      questions.add(fallback.removeAt(0));
-    }
+    add('Which lines are blocked or open, and what protection arrangements apply?', ['1:6','1:7','2:0','2:1','2:2','3:0']);
+    add('What are the limits of our safe working area?', ['3:0']);
+    add('Where is our designated crossing point and what route must we follow?', ['4:3','4:2']);
+    add('What electrical hazards and restrictions have been briefed?', ['6:0','6:1','6:2','6:3','6:4','6:5','6:6']);
+    add('What plant or machinery is present, and what separation arrangements have been recorded?', ['7:0','7:1','7:2','7:3','7:4','7:5','7:6','7:7','7:8','7:9','7:10','7:11','7:12','16:0']);
+    add('What site hazards have been identified and what controls have been recorded?', ['5:0','5:1','5:2','5:3','5:4','5:5']);
+    add('What emergency access, meeting point or evacuation route has been briefed?', ['10:1','10:2','10:3','10:4']);
+    add('Who is our first aider and where are the first aid arrangements?', ['11:0','11:1','11:2']);
+    final questions=pool.take(4).toList();
+    questions.add(const BriefQuestion('What must you do if the safe system of work changes or becomes unsafe?', 'Stop work, tell the COSS and wait for the arrangements to be reviewed and rebriefed before restarting.'));
     return questions;
   }
+  final Set<int> safetyNeedsReview=<int>{};
+  final Set<int> safetyUnderstood=<int>{};
   void showSafetyAnswer(int index) {
     final item=safetyQuestions[index];
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -986,7 +974,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(eco.isNotEmpty)notes['0:8']=eco;
     crossed.remove('0:8');
     unawaited(playBriefingHorn());
-    setState((){safetyQuestions=generateSafetyQuestions();preview=true;});
+    setState((){safetyQuestions=generateSafetyQuestions();safetyNeedsReview.clear();safetyUnderstood.clear();preview=true;});
     await save();
   }
   Widget buildNavigation(){
@@ -1278,14 +1266,14 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const SizedBox(height:12),
     const Text('If you’ve got any questions or you’re unsure about anything, please ask me. If any problems arise during the work, come and speak to me and we’ll get them sorted before carrying on.'),
     const SizedBox(height:12),
-    const Text('Has anybody got any questions? Are we all happy with what we’re doing?'),
+    const Text('What are the main risks associated with today’s work, and what control measures have we put in place to protect ourselves?'),
     const SizedBox(height:18),
     const Text('Do not proceed until questions have been answered and everyone has confirmed understanding.',style:TextStyle(color:Colors.amber)),
     const SizedBox(height:24),
-    const Text('Random Safety Questions',style:TextStyle(
+    const Text('Safety Questions & Understanding',style:TextStyle(
       color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w900)),
     const SizedBox(height:8),
-    const Text('Ask the team these three questions. The COSS can reveal each answer after the team has responded.'),
+    const Text('Ask the team these questions based on the recorded briefing. Reveal the recorded details after they respond. Missing controls must be clarified by the COSS; this check is not authority to work.'),
     ...List<Widget>.generate(safetyQuestions.length,(i){
       final item=safetyQuestions[i];
       return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
@@ -1296,9 +1284,18 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             icon:const Icon(Icons.visibility),
             label:const Text('REVEAL ANSWER — COSS ONLY'),
           ),
+          Wrap(spacing:8,children:[
+            OutlinedButton(onPressed:()=>setState((){safetyUnderstood.add(i);safetyNeedsReview.remove(i);}),child:const Text('Understanding confirmed')),
+            OutlinedButton(onPressed:()=>setState((){safetyNeedsReview.add(i);safetyUnderstood.remove(i);}),child:const Text('Explain again')),
+          ]),
+          if(safetyNeedsReview.contains(i)) const Text('Further explanation required',style:TextStyle(color:Colors.redAccent,fontWeight:FontWeight.bold)),
+          if(safetyUnderstood.contains(i)) const Text('Understanding confirmed',style:TextStyle(color:Colors.green)),
         ],
       )));
     }),
+    const SizedBox(height:16),
+    const Text('Does anyone have any safety concerns or questions regarding today’s briefing?',style:TextStyle(fontWeight:FontWeight.bold)),
+    if(safetyUnderstood.length!=safetyQuestions.length) const Text('Understanding checks outstanding. Address any misunderstanding before work starts.',style:TextStyle(color:Colors.amber)),
   ]);
 }
 
