@@ -138,7 +138,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   final AudioPlayer hornPlayer = AudioPlayer();
   final Map<String,String> notes = {};
   List<EmergencySendRecord> emergencySendRecords = [];
-  String get emergencyBriefingId => (startTime?.toIso8601String() ?? 'draft') + '_' + (notes['1:0'] ?? '') + '_' + (notes['1:1'] ?? '');
+  String get emergencyBriefingId => '${startTime?.toIso8601String() ?? 'draft'}_${notes['1:0'] ?? ''}_${notes['1:1'] ?? ''}';
   Future<void> refreshEmergencySendRecords() async { final records = await EmergencySendLog.load(emergencyBriefingId); if(mounted) setState(() => emergencySendRecords = records); }
 
   final Map<String,TextEditingController> controllers = {};
