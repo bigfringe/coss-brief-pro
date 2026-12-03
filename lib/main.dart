@@ -1102,6 +1102,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     else if(norm(v).startsWith('${norm(l)} ') || (l.startsWith('Nine-foot rule') && norm(v).contains('nine foot rule'))) { main=v; }
     else if(norm(l)=='other' || norm(l)=='others' || norm(l).startsWith('other ')) { main=v.isEmpty ? e : v; }
     else if(l=='Rain' && norm(v)=='wet conditions') { main='Wet conditions'; }
+    else if(norm(v).includes(norm(l))) { main=v; }
     else { main='$l: $v'; }
     if(e.isNotEmpty && norm(e)!=norm(v) && norm(e)!=norm(main)) main='$main — $e';
     return main;
@@ -1128,7 +1129,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       return unique.join('. ').replaceAll(RegExp(r'\\.\\s*\\.'), '.');
     }
     if(i==10) return items.join('. ');
-    if(i==5) return 'The hazards to be aware of today are $joined.';
+    if(i==5) return 'The hazards to be aware of today are ${items.join('; ')}.';
     if(i==7) return 'The plant and equipment for this job are $joined.';
     if(i==8) return 'The PPE required today is $joined.';
     if(i==9) return 'The conditions today are $joined.';
@@ -1609,7 +1610,7 @@ class _DiagramEditorState extends State<DiagramEditor> {
         }
         return InteractiveViewer(
           transformationController:transformController,
-          minScale:fitScale,maxScale:fitScale*6,
+          minScale:fitScale,maxScale:fitScale*9,
           panEnabled:!pen,scaleEnabled:!pen,
           constrained:false,alignment:Alignment.topLeft,
           child:SizedBox(width:width,height:height,child:GestureDetector(
