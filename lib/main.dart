@@ -1,3 +1,4 @@
+import 'briefing_recipients.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -1210,6 +1211,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const SizedBox(height:12),
     if(widget.trainingExample) const Text('EXAMPLE BRIEFING',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
     FilledButton.icon(onPressed:archiveBriefing,icon:const Icon(Icons.save),label:const Text('SAVE BRIEFING')),
+    const SizedBox(height:8),
+    OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BriefingRecipientsPage())),icon:const Icon(Icons.contacts),label:const Text('SAVED RECIPIENTS & EMERGENCY NUMBERS')),
     const SizedBox(height:8),
     FilledButton.icon(onPressed:enhanceBriefing,style:FilledButton.styleFrom(backgroundColor:Colors.amber,foregroundColor:Colors.black),icon:const Icon(Icons.auto_awesome),label:const Text('GENERATE SMART BRIEFING')),
     const SizedBox(height:18),
