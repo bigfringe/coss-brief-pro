@@ -376,8 +376,11 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     notes.addAll(const <String,String>{
       '0:0': 'Steven Horbury',
       '0:1': 'William Hall',
+      '0:2': '07700900121',
       '0:3': 'James Bolmont',
+      '0:4': '07700900122',
       '0:7': 'Ethan Foster',
+      '0:8': '07700900123',
       '1:0': 'LTN1',
       '1:1': '24M 50Y',
       '1:2': '30M 130Y',
