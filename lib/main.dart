@@ -1,3 +1,4 @@
+import 'package:video_player/video_player.dart';
 import 'emergency_send_log.dart';
 import 'briefing_recipients.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -108,7 +109,7 @@ const quickChoices = <String,List<String>>{
 class CossApp extends StatelessWidget {
   const CossApp({super.key});
   @override Widget build(BuildContext context) => MaterialApp(
-    builder: (context, child) => _LaunchEye(child: child!),
+    builder: (context, child) => _LaunchIntro(child: child!),
     debugShowCheckedModeBanner: false,
     title: 'COSS Brief Pro', theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffd8a93b), brightness: Brightness.dark),
@@ -1687,23 +1688,60 @@ class DiagramInkPainter extends CustomPainter {
   @override bool shouldRepaint(covariant DiagramInkPainter old)=>true;
 }
 
-class _LaunchEye extends StatefulWidget {
-  const _LaunchEye({required this.child});
+class _LaunchIntro extends StatefulWidget {
+  const _LaunchIntro({required this.child});
   final Widget child;
 
   @override
-  State<_LaunchEye> createState() => _LaunchEyeState();
+  State<_LaunchIntro> createState() => _LaunchIntroState();
 }
 
-class _LaunchEyeState extends State<_LaunchEye> {
+class _LaunchIntroState extends State<_LaunchIntro> {
+  final player = VideoPlayerController.asset('assets/coss_intro.mp4');
   bool opening = true;
+  Timer? timeout;
 
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(seconds: 4), () {
-      if (mounted) setState(() => opening = false);
-    });
+    player.addListener(onPlayback);
+    timeout = Timer(const Duration(seconds: 16), finish);
+    start();
+  }
+
+  Future<void> start() async {
+    try {
+      await player.initialize();
+      if (!mounted || !opening) return;
+      await player.setVolume(0);
+      if (!mounted || !opening) return;
+      setState(() {});
+      await player.play();
+    } catch (_) {
+      finish();
+    }
+  }
+
+  void onPlayback() {
+    if (player.value.hasError || player.value.isCompleted) finish();
+  }
+
+  void finish() {
+    if (!mounted || !opening) return;
+    timeout?.cancel();
+    player.removeListener(onPlayback);
+    setState(() => opening = false);
+    player.dispose();
+  }
+
+  @override
+  void dispose() {
+    timeout?.cancel();
+    if (opening) {
+      player.removeListener(onPlayback);
+      player.dispose();
+    }
+    super.dispose();
   }
 
   @override
@@ -1713,8 +1751,9 @@ class _LaunchEyeState extends State<_LaunchEye> {
       if (opening)
         BlockSemantics(child: ColoredBox(
           color: Colors.black,
-          child: Image.asset('assets/think_atlas.gif',
-              fit: BoxFit.contain, semanticLabel: 'Think Atlas'),
+          child: Center(child: player.value.isInitialized
+              ? AspectRatio(aspectRatio: player.value.aspectRatio, child: VideoPlayer(player))
+              : const SizedBox.shrink()),
         )),
     ]);
   }

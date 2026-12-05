@@ -1,12 +1,13 @@
 name: coss_brief_pro
 description: COSS Brief Pro railway briefing prototype (not approved for operational use).
 publish_to: none
-version: 0.1.20+21
+version: 0.1.21+22
 environment:
   sdk: '>=3.4.0 <4.0.0'
 dependencies:
   flutter:
     sdk: flutter
+  video_player: ^2.9.2
   shared_preferences: ^2.3.2
   image_picker: ^1.1.2
   path_provider: ^2.1.4
@@ -20,6 +21,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/coss_intro.mp4
     - assets/think_atlas.gif
     - Screenshot_20261031_104232_com_openai_chatgpt_MainActivity_edit_903578487073645.jpg
     - Screenshot_20261101_142524_com_google_android_googlequicksearchbox_GoogleAppActivi_edit_959661593088761.jpg
