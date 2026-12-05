@@ -1209,6 +1209,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             const SizedBox(height:14),
             Text(mode=='short'?'SHORT BRIEFING — REVIEW REQUIRED':usedOffline?'OFFLINE BRIEFING — REVIEW REQUIRED':'UNVERIFIED AI DRAFT — NOT AUTHORITY TO WORK',style:const TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
             Container(width:double.infinity,padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40)),borderRadius:BorderRadius.circular(18)),child:SelectableText(snapshot.data!,style:const TextStyle(color:Colors.black,fontSize:16,height:1.5))),
+            ssowpReminder(),
             const Divider(),
             const Text('ORIGINAL RECORDED INFORMATION'),
             SelectableText(source),
@@ -1301,6 +1302,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open text messaging. Use your phone messaging app.')));
     }
   }
+  Widget ssowpReminder()=>Container(width:double.infinity,margin:const EdgeInsets.symmetric(vertical:12),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:const Color(0xffffff00),borderRadius:BorderRadius.circular(8)),child:const Text('(Please check all details are correct with your SSOWP.)',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold,fontSize:16)));
   Widget buildPreview()=>ListView(padding:const EdgeInsets.all(16),children:[
     premiumBriefingHeader('COSS SAFETY BRIEFING'),
     OutlinedButton.icon(onPressed:editBranding,icon:const Icon(Icons.business),label:const Text('Optional company letterhead')),
@@ -1365,6 +1367,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const Text('What are the main risks associated with today’s work, and what control measures have we put in place to protect ourselves?'),
     const SizedBox(height:18),
     const Text('Do not proceed until questions have been answered and everyone has confirmed understanding.',style:TextStyle(color:Colors.amber)),
+    ssowpReminder(),
     const SizedBox(height:24),
     const Text('Safety Questions & Understanding',style:TextStyle(
       color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w900)),
