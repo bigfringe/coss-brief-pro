@@ -242,6 +242,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     crossed.remove('0:6');
     crossed.addAll(['3:1','3:2']);
     controllers['0:0']?.text=notes['0:0']!;
+    controllers['0:6']?.text=notes['0:6']??'';
   }
   Future<void> editCossProfile({bool requiredSetup=false}) async {
     final name=TextEditingController(text:cossProfileName);
@@ -366,7 +367,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           const Text('Hold 3 seconds to edit profile',style:TextStyle(color:Colors.white54,fontSize:11)),
         ])),
         const SizedBox(width:8),
-        Flexible(child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[const Icon(Icons.phone,color:Color(0xffffd580),size:24),const SizedBox(width:6),Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(cossProfilePhone.isEmpty?'Add phone':cossProfilePhone,style:const TextStyle(color:Color(0xffffd580),fontSize:24,fontWeight:FontWeight.bold))))])),
+        Flexible(child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[const Icon(Icons.phone,color:Color(0xffffd580),size:24),const SizedBox(width:6),Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text((notes['0:6']??'').trim().isEmpty?'Add phone':notes['0:6']!,style:const TextStyle(color:Color(0xffffd580),fontSize:24,fontWeight:FontWeight.bold))))])),
       ])));
 
   String keyFor(int i,int j) => '$i:$j';
@@ -919,7 +920,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         tapChoice(title:Text(label),value:selected,onChanged:(value){
           setState((){if(value==true){crossed.remove(k);notes[k]='';}else{crossed.add(k);notes.remove(k);controllers.remove(k)?.dispose();}});save();
         }),
-        if(selected) TextFormField(key:const ValueKey('electrical-other'),initialValue:notes[k],style:const TextStyle(color:Colors.black),decoration:const InputDecoration(hintText:'Enter other electrical hazards'),onChanged:(v){notes[k]=v;save();}),
+        if(selected) TextFormField(key:const ValueKey('electrical-other'),initialValue:notes[k],style:const TextStyle(color:Colors.black),decoration:const InputDecoration(hintText:'Enter other electrical hazards'),onChanged:(v){if(k=='0:6'){setState((){notes[k]=v;});}else{notes[k]=v;}save();}),
       ]);
     }
     final singleChoice = quickChoices[k];
@@ -1244,6 +1245,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         decoration:BoxDecoration(border:Border.all(color:const Color(0xffc49a40)),borderRadius:BorderRadius.circular(8)),
         child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Expanded(child:contactColumn('COSS', [contactValue('0:0'), 'Tel: ${contactValue('0:6')}'])),
+          Expanded(child:contactColumn('PICOP', [contactValue('0:3'), 'Tel: ${contactValue('0:4')}'], divider:true)),
           Expanded(child:contactColumn('ES', [contactValue('0:1'), 'Tel: ${contactValue('0:2')}'], divider:true)),
           Expanded(child:contactColumn('ECO', [contactValue('0:7'), 'Tel: ${contactValue('0:8')}'], divider:true)),
         ]),
