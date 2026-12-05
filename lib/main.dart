@@ -226,7 +226,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       final glow=started?0.0:briefPulse.value;
       return Semantics(button:true,enabled:!started && loaded && !resetting,label:started?'Brief started':'Start brief',child:GestureDetector(
         onTap:started || !loaded || resetting?null:captureBriefStart,
-        child:Container(width:94,height:94,decoration:BoxDecoration(shape:BoxShape.circle,color:Color.lerp(const Color(0xff087b36),const Color(0xff28c75a),glow),border:Border.all(color:const Color(0xffc9a54c),width:3),boxShadow:[BoxShadow(color:Colors.green.withOpacity(0.15+glow*0.45),blurRadius:4+glow*16,spreadRadius:glow*5)]),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+        child:Container(width:94,height:94,decoration:BoxDecoration(shape:BoxShape.circle,color:Color.lerp(const Color(0xff087b36),const Color(0xff28c75a),glow),border:Border.all(color:const Color(0xffc9a54c),width:3),boxShadow:[BoxShadow(color:Colors.green.withValues(alpha:0.15+glow*0.45),blurRadius:4+glow*16,spreadRadius:glow*5)]),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
           Icon(started?Icons.check_circle:Icons.play_arrow,color:Colors.white,size:26),
           Text(started?'BRIEF\nSTARTED':'START\nBRIEF',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.bold)),
         ]))));
