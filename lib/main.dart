@@ -131,9 +131,9 @@ class BriefingHome extends StatefulWidget {
   final bool trainingExample;
   @override State<BriefingHome> createState() => _BriefingHomeState();
 }
-class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver {
-  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);if(widget.trainingExample){populateExample();}else{load();loadBranding();}}
-  @override void dispose(){resetHoldTimer?.cancel();startHold?.cancel();profileHold?.cancel();WidgetsBinding.instance.removeObserver(this);for(final controller in controllers.values){controller.dispose();}hornPlayer.dispose();super.dispose();}
+class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  @override void initState(){super.initState();briefPulse=AnimationController(vsync:this,duration:const Duration(milliseconds:900))..repeat(reverse:true);WidgetsBinding.instance.addObserver(this);if(widget.trainingExample){populateExample();}else{load();loadBranding();}}
+  @override void dispose(){resetHoldTimer?.cancel();briefPulse.dispose();profileHold?.cancel();WidgetsBinding.instance.removeObserver(this);for(final controller in controllers.values){controller.dispose();}hornPlayer.dispose();super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState state){if(loaded && !resetting && (state==AppLifecycleState.inactive || state==AppLifecycleState.paused)){save();}}
   final AudioPlayer hornPlayer = AudioPlayer();
   final Map<String,String> notes = {};
@@ -205,7 +205,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   bool loaded = false;
   bool resetting = false;
   Timer? resetHoldTimer;
-  Timer? startHold;
+  late final AnimationController briefPulse;
   Timer? profileHold;
 
   String cossProfileName='';
@@ -213,12 +213,28 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   String cossProfilePhone='';
   String? cossProfilePhoto;
   DateTime? startTime;
-  Future<void> resetStartTime() async {
-    final yes=await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Reset Start Time?'),content:const Text('Reset the briefing start time to now? All briefing information will be kept.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('CANCEL')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('YES, RESET TIME'))]));
-    if(yes==true && mounted){setState(()=>startTime=DateTime.now());await save();}
+  Future<void> captureBriefStart() async {
+    if(!loaded || resetting || startTime!=null) return;
+    setState(()=>startTime=DateTime.now());
+    briefPulse.stop();
+    await save();
   }
   String ukDateTime(DateTime value){final d=value.toLocal();String p(int n)=>n.toString().padLeft(2,'0');return '${p(d.day)}/${p(d.month)}/${d.year} ${p(d.hour)}:${p(d.minute)}';}
-  Widget startTimePanel()=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[const Text('BRIEFING START TIME',style:TextStyle(color:Colors.amber,fontSize:19,fontWeight:FontWeight.bold)),Text(startTime==null?'Not started':ukDateTime(startTime!)),Listener(onPointerDown:(_){startHold?.cancel();startHold=Timer(const Duration(seconds:3),(){startHold=null;if(mounted)unawaited(resetStartTime());});},onPointerUp:(_){startHold?.cancel();startHold=null;},onPointerCancel:(_){startHold?.cancel();startHold=null;},child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffd8a93b),width:2),borderRadius:BorderRadius.circular(12)),child:const Text('HOLD 3 SECONDS TO RESET TIME',style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold))))])));
+  Widget startTimePanel()=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+    AnimatedBuilder(animation:briefPulse,builder:(context,child){
+      final started=startTime!=null;
+      final glow=started?0.0:briefPulse.value;
+      return Semantics(button:true,enabled:!started && loaded && !resetting,label:started?'Brief started':'Start brief',child:GestureDetector(
+        onTap:started || !loaded || resetting?null:captureBriefStart,
+        child:Container(width:94,height:94,decoration:BoxDecoration(shape:BoxShape.circle,color:Color.lerp(const Color(0xff087b36),const Color(0xff28c75a),glow),border:Border.all(color:const Color(0xffc9a54c),width:3),boxShadow:[BoxShadow(color:Colors.green.withOpacity(0.15+glow*0.45),blurRadius:4+glow*16,spreadRadius:glow*5)]),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+          Icon(started?Icons.check_circle:Icons.play_arrow,color:Colors.white,size:26),
+          Text(started?'BRIEF\nSTARTED':'START\nBRIEF',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.bold)),
+        ]))));
+    }),
+    const SizedBox(height:8),
+    Text(startTime==null?'Briefing time: Not started':ukDateTime(startTime!),style:const TextStyle(fontWeight:FontWeight.bold)),
+  ])));
+
 
 
   Future<void> loadCossProfile() async {
@@ -488,7 +504,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       notes.clear();
       crossed.clear();
       applyCossProfile();
-      startTime=DateTime.now();
+      startTime=null;
+      briefPulse.repeat(reverse:true);
 
       for (final oldPath in oldPaths.whereType<String>()) {
         await FileImage(File(oldPath)).evict();
@@ -557,7 +574,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         }
       } catch (_) {}
     }
-    startTime??=DateTime.now();
+    if(startTime!=null) briefPulse.stop();
     if(!widget.trainingExample) await loadCossProfile();
     for(final entry in notes.entries){controllers[entry.key]=TextEditingController(text:entry.value);}
     if(mounted)setState(()=>loaded=true);
@@ -1053,6 +1070,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             ]))),
           const SizedBox(height:8),
         ],
+        startTimePanel(),
         if(reviewing)...[
           const Text('Review all sections before generating the briefing. Skipped or incomplete information must be checked against the approved safe system of work.',style:TextStyle(color:Colors.amber)),
           ...List.generate(headings.length,(j)=>Card(child:ListTile(
@@ -1064,7 +1082,6 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
         ]else...[
           if(i==0)...[
             if(!widget.trainingExample)cossProfilePanel(),
-            startTimePanel(),
             Align(alignment:Alignment.centerRight,child:Image.asset('assets/think_atlas.gif',width:64,height:42)),
             if(!widget.trainingExample)OutlinedButton.icon(onPressed:openExampleBrief,icon:const Icon(Icons.school),label:const Text('Load example brief')),
           ],
