@@ -221,21 +221,27 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     await save();
   }
   String ukDateTime(DateTime value){final d=value.toLocal();String p(int n)=>n.toString().padLeft(2,'0');return '${p(d.day)}/${p(d.month)}/${d.year} ${p(d.hour)}:${p(d.minute)}';}
-  Widget startTimePanel()=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  Widget startTimePanel({VoidCallback? onStarted})=>Card(child:Padding(
+    padding:const EdgeInsets.all(8),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     AnimatedBuilder(animation:briefPulse,builder:(context,child){
       final started=startTime!=null;
       final glow=started?0.0:briefPulse.value;
-      return Semantics(button:true,enabled:!started && loaded && !resetting,label:started?'Brief started':'Start brief',child:GestureDetector(
-        onTap:started || !loaded || resetting?null:captureBriefStart,
-        child:Container(width:94,height:94,decoration:BoxDecoration(shape:BoxShape.circle,color:Color.lerp(const Color(0xff087b36),const Color(0xff28c75a),glow),border:Border.all(color:const Color(0xffc9a54c),width:3),boxShadow:[BoxShadow(color:Colors.green.withValues(alpha:0.15+glow*0.45),blurRadius:4+glow*16,spreadRadius:glow*5)]),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-          Icon(started?Icons.check_circle:Icons.play_arrow,color:Colors.white,size:26),
-          Text(started?'BRIEF\nSTARTED':'START\nBRIEF',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.bold)),
-        ]))));
+      return DecoratedBox(decoration:BoxDecoration(borderRadius:BorderRadius.circular(14),
+        boxShadow:[BoxShadow(color:Colors.green.withValues(alpha:0.12+glow*0.38),blurRadius:4+glow*12,spreadRadius:glow*3)]),
+        child:FilledButton.icon(
+          onPressed:started || !loaded || resetting?null:() async {await captureBriefStart();onStarted?.call();},
+          style:FilledButton.styleFrom(
+            backgroundColor:Color.lerp(const Color(0xff087b36),const Color(0xff28c75a),glow),
+            foregroundColor:Colors.white,disabledBackgroundColor:const Color(0xff14532d),
+            disabledForegroundColor:Colors.white,minimumSize:const Size(0,50),
+            side:const BorderSide(color:Color(0xffc9a54c),width:2)),
+          icon:Icon(started?Icons.check_circle:Icons.play_arrow),
+          label:Text(started?'BRIEF IN PROGRESS':'START BRIEF',textAlign:TextAlign.center)));
     }),
-    const SizedBox(height:8),
-    Text(startTime==null?'Briefing time: Not started':ukDateTime(startTime!),style:const TextStyle(fontWeight:FontWeight.bold)),
+    const SizedBox(height:4),
+    Text(startTime==null?'Briefing time: Not started':'Started: ${ukDateTime(startTime!)}',
+      textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.bold)),
   ])));
-
 
 
   Future<void> loadCossProfile() async {
@@ -1071,7 +1077,6 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             ]))),
           const SizedBox(height:8),
         ],
-        startTimePanel(),
         if(reviewing)...[
           const Text('Review all sections before generating the briefing. Skipped or incomplete information must be checked against the approved safe system of work.',style:TextStyle(color:Colors.amber)),
           ...List.generate(headings.length,(j)=>Card(child:ListTile(
@@ -1211,7 +1216,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       usedOffline=true;
       return offline;
     }();
-    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+    await showDialog<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(dialogContext,refresh)=>AlertDialog(
       title:Text(widget.trainingExample?'TRAINING EXAMPLE — AI wording':'Experimental AI wording assistant'),
       content: SizedBox(width:600,child:FutureBuilder<String?>(
         future:enhancement,
@@ -1222,7 +1227,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
               ? 'Local AI did not respond within two minutes. Return to the original briefing and try again later. The model may still be preparing.'
               : 'Local AI unavailable on this device. Your original briefing is unchanged.');
           }
-          return SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          return Column(mainAxisSize:MainAxisSize.min,children:[
+            startTimePanel(onStarted:(){if(dialogContext.mounted)refresh((){});}),
+            Flexible(child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             premiumBriefingHeader(mode=='short'?'SHORT COSS BRIEFING':'AI-ENHANCED COSS BRIEFING'),
             const SizedBox(height:14),
             Text(mode=='short'?'SHORT BRIEFING — REVIEW REQUIRED':usedOffline?'OFFLINE BRIEFING — REVIEW REQUIRED':'UNVERIFIED AI DRAFT — NOT AUTHORITY TO WORK',style:const TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
@@ -1232,10 +1239,11 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
             const Text('ORIGINAL RECORDED INFORMATION'),
             SelectableText(source),
             const Text('Check every detail. Only the original briefing remains in the app; generated wording is not saved or approved.')
-          ]));
+            ]))),
+          ]);
         })),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('RETURN TO ORIGINAL'))],
-    ));
+    )));
   }
   String contactValue(String key) {
     final value=(notes[key]??'').trim();
@@ -1321,7 +1329,9 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     }
   }
   Widget ssowpReminder()=>Container(width:double.infinity,margin:const EdgeInsets.symmetric(vertical:12),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:const Color(0xffffff00),borderRadius:BorderRadius.circular(8)),child:const Text('(Please check all details are correct with your SSOWP.)',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold,fontSize:16)));
-  Widget buildPreview()=>ListView(padding:const EdgeInsets.all(16),children:[
+  Widget buildPreview()=>Column(children:[
+    Padding(padding:const EdgeInsets.fromLTRB(12,4,12,0),child:startTimePanel()),
+    Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
     premiumBriefingHeader('COSS SAFETY BRIEFING'),
     OutlinedButton.icon(onPressed:editBranding,icon:const Icon(Icons.business),label:const Text('Optional company letterhead')),
     const Text('COSS SAFETY BRIEFING – DRAFT',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
@@ -1413,6 +1423,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     const SizedBox(height:16),
     const Text('Does anyone have any safety concerns or questions regarding today’s briefing?',style:TextStyle(fontWeight:FontWeight.bold)),
     if(safetyUnderstood.length!=safetyQuestions.length) const Text('Understanding checks outstanding. Address any misunderstanding before work starts.',style:TextStyle(color:Colors.amber)),
+    ])),
   ]);
 }
 
