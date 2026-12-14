@@ -1726,6 +1726,8 @@ class _LaunchIntroState extends State<_LaunchIntro> {
       if (!mounted || !opening) return;
       await player.setVolume(0);
       if (!mounted || !opening) return;
+      await player.setPlaybackSpeed(1.3);
+      if (!mounted || !opening) return;
       setState(() {});
       await player.play();
     } catch (_) {
