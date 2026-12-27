@@ -132,31 +132,13 @@ class CossApp extends StatelessWidget {
     builder: (context, child) => _LaunchIntro(child: child!),
     debugShowCheckedModeBanner: false,
     title: 'COSS Brief Pro', theme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffe5bf77),
-        brightness: Brightness.dark).copyWith(primary: const Color(0xfff0cd87),
-        surface: const Color(0xff17212d), outline: const Color(0xff687789)),
-      scaffoldBackgroundColor: const Color(0xff0c131d),
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xff101a26),
-        foregroundColor: Color(0xfff0cd87), centerTitle:false, scrolledUnderElevation:0,
-        titleTextStyle: TextStyle(color: Colors.white,fontSize:19,fontWeight:FontWeight.w700)),
-      cardTheme: CardThemeData(color: const Color(0xff172330), elevation:0,
-        margin: const EdgeInsets.symmetric(vertical:6),
-        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),
-          side:const BorderSide(color:Color(0xff304051)))),
-      filledButtonTheme: FilledButtonThemeData(style:FilledButton.styleFrom(
-        backgroundColor:const Color(0xffedc77e),foregroundColor:const Color(0xff17130c),
-        minimumSize:const Size(0,50),padding:const EdgeInsets.symmetric(horizontal:12,vertical:12),
-        textStyle:const TextStyle(fontSize:16,fontWeight:FontWeight.w700),
-        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)))),
-      outlinedButtonTheme:OutlinedButtonThemeData(style:OutlinedButton.styleFrom(
-        minimumSize:const Size(0,48),padding:const EdgeInsets.symmetric(horizontal:10,vertical:10),
-        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)))),
-      expansionTileTheme: const ExpansionTileThemeData(iconColor: Color(0xffe9c77c), collapsedIconColor: Color(0xffe9c77c)),
-      inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:const Color(0xfff6f8fa),
-        hintStyle:const TextStyle(color:Color(0xff576473)),labelStyle:const TextStyle(color:Colors.black),
-        enabledBorder:OutlineInputBorder(borderSide:BorderSide.none,borderRadius:BorderRadius.circular(10)),
-        focusedBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffedc77e),width:2),borderRadius:BorderRadius.circular(10)))),
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffd5ae65), brightness: Brightness.dark),
+      scaffoldBackgroundColor: const Color(0xff0c131d), useMaterial3: true,
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xff101a26), foregroundColor: Color(0xfff0cd87), elevation: 0, titleTextStyle: TextStyle(color: Color(0xfff0cd87), fontSize: 22, fontWeight: FontWeight.w800)),
+      cardTheme: CardThemeData(color: const Color(0xff172330), elevation: 2, shadowColor: const Color(0x66000000), margin: const EdgeInsets.symmetric(vertical: 5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xff7f704f), width: 1.5))),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: const Color(0xffedc77e), foregroundColor: const Color(0xff17130c), elevation: 3, shadowColor: const Color(0x66000000), minimumSize: const Size(0, 52), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+      expansionTileTheme: const ExpansionTileThemeData(iconColor: Color(0xfff0cd87), collapsedIconColor: Color(0xfff0cd87)),
+      inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:const Color(0xfff6f8fa),hintStyle:const TextStyle(color:Color(0xff576473)),labelStyle:const TextStyle(color:Colors.black),enabledBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffd5ae65),width:2),borderRadius:BorderRadius.circular(12)),focusedBorder:OutlineInputBorder(borderSide:const BorderSide(color:Color(0xffffd580),width:2.5),borderRadius:BorderRadius.circular(12)))),
     home: const BriefingHome());
 }
 class BriefQuestion {
@@ -412,24 +394,23 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
   Widget cossProfilePanel()=>Container(
     margin:const EdgeInsets.symmetric(vertical:10),
     padding:const EdgeInsets.all(14),
-    decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xff25394b),Color(0xff172330)]),borderRadius:BorderRadius.circular(16)),
+    decoration:BoxDecoration(color:const Color(0xff1c2d3e),border:Border.all(color:const Color(0xffd5ae65),width:2),borderRadius:BorderRadius.circular(16)),
     child:Listener(
       onPointerDown:(_){profileHold?.cancel();profileHold=Timer(const Duration(seconds:3),(){profileHold=null;if(mounted)unawaited(editCossProfile());});},
       onPointerUp:(_){profileHold?.cancel();profileHold=null;},
       onPointerCancel:(_){profileHold?.cancel();profileHold=null;},
       child:Row(children:[
         if(cossProfilePhoto!=null && File(cossProfilePhoto!).existsSync()) CircleAvatar(radius:28,backgroundImage:FileImage(File(cossProfilePhoto!)))
-        else const CircleAvatar(radius:28,backgroundColor:Color(0xffd8a93b),child:Icon(Icons.person,color:Colors.black)),
+        else const CircleAvatar(radius:28,backgroundColor:Color(0xffd5ae65),child:Icon(Icons.person,color:Colors.black)),
         const SizedBox(width:12),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('COSS PROFILE',style:TextStyle(color:Color(0xffffd580),letterSpacing:1.4,fontWeight:FontWeight.bold)),
+          const Text('1. COSS NAME & PTS',style:TextStyle(color:Color(0xffffd580),fontWeight:FontWeight.bold)),
           Text(cossProfileName.isEmpty?'Set up your COSS profile':cossProfileName,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold)),
           Text(cossProfilePts.isEmpty?'PTS number required':'PTS: $cossProfilePts',style:const TextStyle(color:Colors.white70)),
-          if(contactValue('0:6')!='Not entered') Text(contactValue('0:6'),style:const TextStyle(color:Color(0xfff0cd87),fontSize:17)),
-          const SizedBox(height:6),
-          const Text('Hold for 3 seconds to edit',style:TextStyle(color:Colors.white70,fontSize:13)),
+          const Text('Hold 3 seconds to edit profile',style:TextStyle(color:Colors.white70,fontSize:11)),
         ])),
-        const Icon(Icons.touch_app_outlined,color:Color(0xfff0cd87)),
+        const SizedBox(width:8),
+        Flexible(child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[const Icon(Icons.phone,color:Color(0xffffd580),size:24),const SizedBox(width:6),Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text((notes['0:6']??'').trim().isEmpty?'Add phone':notes['0:6']!,style:const TextStyle(color:Color(0xffffd580),fontSize:24,fontWeight:FontWeight.bold))))])),
       ])));
 
   String keyFor(int i,int j) => '$i:$j';
@@ -683,22 +664,14 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       content:SizedBox(width:500,child:files.isEmpty?const Text('No saved briefings yet'):ListView(shrinkWrap:true,children:files.map((file){
         final data=jsonDecode(file.readAsStringSync()) as Map<String,dynamic>;
         final values=data['notes'] as Map;
-        final excluded=Set<String>.from(data['crossed'] as List);
-        final saved=DateTime.tryParse(data['date'].toString())?.toLocal();
-        final dateLabel=saved==null?'Date unavailable':MaterialLocalizations.of(ctx).formatMediumDate(saved);
-        final timeLabel=saved==null?'':TimeOfDay.fromDateTime(saved).format(ctx);
-        final elr=excluded.contains('1:0')?'':(values['1:0']??'').toString().trim();
-        return Card(child:ListTile(title:Text(data['example']==true?'Training example':elr.isEmpty?'Site briefing':elr),
-          subtitle:Text('$dateLabel  $timeLabel'),trailing:const Icon(Icons.chevron_right),onTap:(){
+        return ListTile(title:Text(data['example']==true ? 'Example briefing' : '${values['1:0']??'Briefing'}'),subtitle:Text('${data['date']}'),onTap:(){
           Navigator.pop(ctx);
           showDialog<void>(context:context,builder:(detail)=>AlertDialog(title:const Text('Saved briefing — read only'),content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            if(data['example']==true)const Text('Training example',style:TextStyle(color:Colors.amber)),
-            const Text('Saved record only. This does not authorise work.'),
-            const SizedBox(height:12),
-            writtenSections(Map<String,String>.from(values),excluded),
+            for(final section in briefSections(Map<String,String>.from(values),Set<String>.from(data['crossed'] as List)).values)
+              for(final item in section) Text(recordedLine(item)),
             for(final path in (data['diagramPaths'] as List).whereType<String>()) if(File(path).existsSync()) Image.file(File(path)),
           ])),actions:[TextButton(onPressed:()=>Navigator.pop(detail),child:const Text('Close'))]));
-        }));
+        });
       }).toList())),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Close'))]));
   }
@@ -1043,10 +1016,10 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           onPressed:(){setState((){if(excluded){crossed.remove(k);}else{crossed.add(k);}});save();},
           icon:Icon(excluded?Icons.cancel:Icons.circle_outlined,color:excluded?Colors.redAccent:Colors.amber)),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Padding(padding:const EdgeInsets.only(bottom:7),child:Text(k=='0:8'?'ECO contact number (if available)':label,style:TextStyle(fontWeight:FontWeight.w600,color:k=='0:8'?const Color(0xffff9999):null,decoration:excluded?TextDecoration.lineThrough:null))),
+          Text(k=='0:8'?'ECO contact number (if available)':label,style:TextStyle(fontWeight:FontWeight.w600,color:k=='0:8'?const Color(0xffff9999):null,decoration:excluded?TextDecoration.lineThrough:null)),
           if(!excluded && quickChoices.containsKey(k)) quickChoiceField(k,label),
            if(!excluded && !quickChoices.containsKey(k)) TextFormField(style:const TextStyle(color:Colors.black),key:ValueKey('field-$k'),controller:controllers.putIfAbsent(k,()=>TextEditingController(text:notes[k]??'')),
-            maxLines:k=='0:8'?1:null,keyboardType:k=='0:8'?TextInputType.phone:null,decoration:InputDecoration(hintText:k=='0:8'?'Enter ECO contact number':k=='4:3'?'Enter crossing point details':label=='Other'?'Enter other details':'Enter details',isDense:true,enabledBorder:k=='0:8'?OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:const BorderSide(color:Colors.redAccent,width:2)):null,focusedBorder:k=='0:8'?OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:const BorderSide(color:Colors.redAccent,width:2)):null),
+            maxLines:k=='0:8'?1:null,keyboardType:k=='0:8'?TextInputType.phone:null,decoration:InputDecoration(hintText:k=='0:8'?'Enter ECO contact number':k=='4:3'?'Enter crossing point details':label=='Other'?'Enter other details':'Write details alongside this item',isDense:true,enabledBorder:k=='0:8'?OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:const BorderSide(color:Colors.redAccent,width:2)):null,focusedBorder:k=='0:8'?OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:const BorderSide(color:Colors.redAccent,width:2)):null),
             onChanged:(v){notes[k]=v;save();})
         ]))
       ]));
@@ -1057,9 +1030,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       IconButton(tooltip:'Saved Briefings',onPressed:loaded && !resetting?showSavedBriefings:null,icon:const Icon(Icons.folder_open)),
       IconButton(tooltip:'Save Briefing',onPressed:loaded && !resetting?archiveBriefing:null,icon:const Icon(Icons.save_outlined))
     ]),
-    body:SafeArea(bottom:false,child:Align(alignment:Alignment.topCenter,child:ConstrainedBox(
-      constraints:const BoxConstraints(maxWidth:840),
-      child:!loaded || resetting?const Center(child:CircularProgressIndicator()):preview?buildPreview():buildEditor()))),
+    body:!loaded?const Center(child:CircularProgressIndicator()):resetting?const Center(child:CircularProgressIndicator()):preview?buildPreview():buildEditor(),
     bottomNavigationBar:!loaded || resetting ? null : SafeArea(child:Padding(padding:const EdgeInsets.all(12),child:buildNavigation())));
   Future<void> movePage(int page, {bool skip=false}) async {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -1105,48 +1076,47 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     return Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,8),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Row(children:[
-          Expanded(child:Text(reviewing?'Review your briefing':'Section ${i+1} of ${headings.length}',style:const TextStyle(color:Color(0xfff0cd87),fontSize:16,fontWeight:FontWeight.w700))),
-          if(!reviewing)TextButton.icon(onPressed:()=>movePage(headings.length),icon:const Icon(Icons.list_alt),label:const Text('Review')),
+          Expanded(child:Text(reviewing?'REVIEW BRIEFING':'SECTION ${i+1} OF ${headings.length}',style:const TextStyle(color:Color(0xfff0cd87),fontWeight:FontWeight.w800))),
+          TextButton(onPressed:()=>movePage(headings.length),child:const Text('Review / Edit')),
         ]),
-        Row(children:[for(var n=0;n<headings.length;n++)Expanded(child:Container(
-          height:5,margin:const EdgeInsets.symmetric(horizontal:1),
-          decoration:BoxDecoration(borderRadius:BorderRadius.circular(4),
-            color:n==i?const Color(0xffffd580):skippedPages.contains(n)?Colors.orange:
-              n<i?const Color(0xff91a6bd):const Color(0xff354352))))]),
+        LinearProgressIndicator(value:reviewing?1:(i+1)/headings.length,color:const Color(0xffd5ae65),backgroundColor:const Color(0xff354352)),
       ])),
       Expanded(child:ListView(key:ValueKey('brief-page-$i'),padding:const EdgeInsets.all(12),children:[
         if(!reviewing && i==0)...[
-          if(!widget.trainingExample)cossProfilePanel(),
-          Card(child:ListTile(
-            leading:const Icon(Icons.contacts_outlined,color:Color(0xffedc77e)),
-            title:const Text('Emergency text recipients'),
-            subtitle:const Text('Add names and numbers for the prepared message.'),
-            trailing:const Icon(Icons.chevron_right),
-            onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BriefingRecipientsPage())),
-          )),
-          if(!widget.trainingExample)TextButton.icon(onPressed:openExampleBrief,icon:const Icon(Icons.school_outlined),label:const Text('View training example')),
+          Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
+            crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              const Text('ATTACH PERSON AND PHONE NUMBER FOR EMERGENCY DETAILS',
+                style:TextStyle(fontWeight:FontWeight.bold,color:Color(0xffedc77e))),
+              const SizedBox(height:6),
+              const Text('Add the names and mobile numbers before the briefing. At the end, Send Emergency Details opens a prepared text message.'),
+              const SizedBox(height:8),
+              OutlinedButton.icon(
+                onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BriefingRecipientsPage())),
+                icon:const Icon(Icons.person_add_alt_1),
+                label:const Text('Add or edit recipients'),
+              ),
+            ]))),
+          const SizedBox(height:8),
         ],
         if(reviewing)...[
-          const Text('Check each section against the approved safe system of work. Tap a section to edit it.',style:TextStyle(height:1.5)),
-          const SizedBox(height:10),
-          ...List.generate(headings.length,(j){
-            final recorded=hasSectionAnswers(j);
-            final attention=skippedPages.contains(j)||!recorded;
-            return Card(child:ListTile(
-              leading:CircleAvatar(backgroundColor:const Color(0xff263647),child:Text('${j+1}')),
-              title:Text(headings[j],style:const TextStyle(fontWeight:FontWeight.w600)),
-              subtitle:Text(skippedPages.contains(j)?'Skipped · Review required':recorded?'Recorded · Check details':'Empty · Review required',
-                style:TextStyle(color:attention?const Color(0xffffcc80):Colors.white70)),
-              trailing:const Icon(Icons.chevron_right),onTap:()=>movePage(j)));
-          }),
+          const Text('Review all sections before generating the briefing. Skipped or incomplete information must be checked against the approved safe system of work.',style:TextStyle(color:Colors.amber)),
+          ...List.generate(headings.length,(j)=>Card(child:ListTile(
+            title:Text('${j+1}. ${headings[j]}'),
+            subtitle:Text(skippedPages.contains(j)?'Skipped — review required':hasSectionAnswers(j)?'Information recorded — verify':'No information recorded — review required',style:TextStyle(color:skippedPages.contains(j)||!hasSectionAnswers(j)?Colors.amber:null)),
+            trailing:const Icon(Icons.edit_outlined),onTap:()=>movePage(j)))),
+          const Text('That completes the briefing. Have you got any questions?',style:TextStyle(fontWeight:FontWeight.bold)),
           if(!widget.trainingExample) diagramPanel(),
         ]else...[
-
+          if(i==0)...[
+            if(!widget.trainingExample)cossProfilePanel(),
+            Align(alignment:Alignment.centerRight,child:Image.asset('assets/think_atlas.gif',width:64,height:42)),
+            if(!widget.trainingExample)OutlinedButton.icon(onPressed:openExampleBrief,icon:const Icon(Icons.school),label:const Text('Load example brief')),
+          ],
           Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            Text(headings[i],style:const TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w700)),
+            Text('${i+1}. ${headings[i]}',style:const TextStyle(color:Color(0xfff0cd87),fontSize:22,fontWeight:FontWeight.w800)),
             const SizedBox(height:12),
             if(i==1)...[
-              const Text('NATURE OF WORK',style:TextStyle(color:Color(0xffe9c77c),fontWeight:FontWeight.w800,fontSize:18)),
+              const Text('NATURE OF WORK',style:TextStyle(color:Color(0xfff0cd87),fontWeight:FontWeight.w800,fontSize:18)),
               const SizedBox(height:8),
               TextFormField(
                 key:const ValueKey('nature-of-work'),
@@ -1157,7 +1127,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
                 onChanged:(value){notes['1:4']=value;if(value.trim().isEmpty){crossed.add('1:4');}else{crossed.remove('1:4');}save();},
               ),
               const SizedBox(height:16),
-              const Divider(),
+              const Text('WORK LOCATION AND DETAILS',style:TextStyle(color:Color(0xfff0cd87),fontWeight:FontWeight.w800,fontSize:18)),
             ],
             ...(i==0?<int>[0,6,1,2,3,4,7,8,5]:i==1?<int>[0,6,7,1,2,3,5]:List<int>.generate(options[i].length,(j)=>j)).map((j)=>(i==1&&(j==6||j==7))?lineSelector(j):field(i,j)),
           ]))),
@@ -1175,33 +1145,8 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     return 'Hello everyone. $lead We’ll cover the job, where we’ll be working and how we’ll manage the risks. If anything is unclear, please ask as we go.';
   }
 
-  Widget paper(List<Widget> children)=>Container(
-    width:double.infinity,padding:const EdgeInsets.all(18),
-    decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16)),
-    child:DefaultTextStyle(style:const TextStyle(color:Color(0xff172330),fontSize:16,height:1.45),
-      child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children)));
-
-  Widget writtenSections(Map<String,String> values,Set<String> excluded,{bool live=false}){
-    final sections=briefSections(values,excluded);
-    return paper([
-      if(live)Text(introduction,style:const TextStyle(fontSize:17,height:1.5)),
-      for(final section in sections.entries)...[
-        const SizedBox(height:16),
-        Container(padding:const EdgeInsets.symmetric(vertical:9,horizontal:12),
-          decoration:const BoxDecoration(color:Color(0xffedf1f5),
-            border:Border(left:BorderSide(color:Color(0xffab7723),width:4))),
-          child:Text(section.key,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:17))),
-        for(final item in section.value)Padding(
-          padding:const EdgeInsets.only(top:10,left:4),
-          child:Text.rich(TextSpan(children:[
-            if(item.label.isNotEmpty)TextSpan(text:'${item.label}\n',
-              style:const TextStyle(color:Color(0xff63502a),fontSize:14,fontWeight:FontWeight.w700)),
-            TextSpan(text:item.detail),
-          ]))),
-      ],
-      if(sections.isEmpty)const Text('No briefing details recorded.'),
-    ]);
-  }
+  String recordedLine(({String label,String detail}) item) =>
+      item.label.isEmpty ? item.detail : '${item.label} — ${item.detail}';
 
   Future<void> enhanceBriefing() async {
     final sections=briefSections(notes,crossed);
@@ -1209,16 +1154,16 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     final source=sections.entries.map((section)=>[
       section.key,
       for(final item in section.value)
-        item.label.isEmpty?item.detail:'${item.label} — ${item.detail}',
+        recordedLine(item),
     ].join('\n')).join('\n\n');
     final mode = await showDialog<String>(context:context,builder:(ctx)=>SimpleDialog(
       title:const Text('Choose briefing method'),
       children:[
         SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'auto'),child:const Text('Automatic — local AI or offline')),
         SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'local'),child:const Text('Local AI — where supported')),
-        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'offline'),child:const Text('Offline briefing · Recorded details')),
+        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'offline'),child:const Text('Offline briefing — no internet required')),
         SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'short'),child:const Text('Short briefing — compact offline summary')),
-        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'spoken'),child:const Text('Spoken draft · On-device AI')),
+        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'spoken'),child:const Text('As spoken — AI wording')),
         const ListTile(enabled:false,title:Text('Online AI'),subtitle:Text('Not configured yet')),
       ]));
     if(!mounted || mode==null)return;
@@ -1237,7 +1182,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       for(final section in sections.entries)
         if(section.key!=headings[10] && section.key!=headings[11])
           [section.key,for(final item in section.value)
-            item.label.isEmpty?item.detail:'${item.label} — ${item.detail}'].join('\n'),
+            recordedLine(item)].join('\n'),
       ...emergency,
     ].join('\n');
     var usedOffline = mode=='offline' || mode=='short';
@@ -1256,9 +1201,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       return offline;
     }();
     await showDialog<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(dialogContext,refresh)=>AlertDialog(
-      insetPadding:const EdgeInsets.symmetric(horizontal:12,vertical:20),
-      contentPadding:const EdgeInsets.fromLTRB(14,12,14,0),
-      title:Text(widget.trainingExample?'Training example':'Briefing draft'),
+      title:Text(widget.trainingExample?'TRAINING EXAMPLE — AI wording':'Experimental AI wording assistant'),
       content: SizedBox(width:600,child:FutureBuilder<String?>(
         future:enhancement,
         builder:(context,snapshot){
@@ -1271,50 +1214,57 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
           return Column(mainAxisSize:MainAxisSize.min,children:[
             startTimePanel(onStarted:(){if(dialogContext.mounted)refresh((){});}),
             Flexible(child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            premiumBriefingHeader(mode=='short'?'Short briefing':usedOffline?'Offline briefing':'AI briefing draft'),
+            premiumBriefingHeader(mode=='short'?'SHORT COSS BRIEFING':'AI-ENHANCED COSS BRIEFING'),
             const SizedBox(height:14),
             Text(mode=='short'?'SHORT BRIEFING — REVIEW REQUIRED':usedOffline?'OFFLINE BRIEFING — REVIEW REQUIRED':'UNVERIFIED AI DRAFT — NOT AUTHORITY TO WORK',style:const TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
             Container(width:double.infinity,padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffc49a40)),borderRadius:BorderRadius.circular(18)),child:SelectableText(snapshot.data!,style:const TextStyle(color:Colors.black,fontSize:16,height:1.5))),
             ssowpReminder(),
             const Divider(),
-            const Text('Original details',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
-            const Text('Check the draft against these details. Only the original entries are saved. Generated wording is unapproved.'),
-            const SizedBox(height:12),
-            SelectableText(source,style:const TextStyle(height:1.45)),
+            const Text('ORIGINAL RECORDED INFORMATION'),
+            SelectableText(source),
+            const Text('Check every detail. Only the original briefing remains in the app; generated wording is not saved or approved.')
             ]))),
           ]);
         })),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Back to briefing'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('RETURN TO ORIGINAL'))],
     )));
   }
   String contactValue(String key) {
     final value=(notes[key]??'').trim();
     return crossed.contains(key)||value.isEmpty?'Not entered':value;
   }
-  Widget premiumBriefingHeader(String kind)=>paper([
-    if(companyLogo!=null && File(companyLogo!).existsSync())
-      Image.file(File(companyLogo!),height:68,fit:BoxFit.contain),
-    Text(companyName.isEmpty?'COSS BRIEF PRO':companyName,
-      style:const TextStyle(fontSize:15,letterSpacing:1.2,color:Color(0xff805915),fontWeight:FontWeight.w800)),
-    Text(kind,style:const TextStyle(fontSize:23,height:1.25,fontWeight:FontWeight.w800)),
-    const Divider(color:Color(0xffb48839),height:24,thickness:2),
-    Text('ELR  ·  ${contactValue('1:0')}',style:const TextStyle(fontWeight:FontWeight.bold)),
-    Text('Access and egress  ·  ${contactValue('1:3')}'),
-    const SizedBox(height:14),
-    LayoutBuilder(builder:(context,box){
-      final cols=(box.maxWidth/MediaQuery.textScalerOf(context).scale(158)).floor().clamp(1,4);
-      return Wrap(spacing:8,runSpacing:8,children:[
-        for(final role in const [('COSS',0,6),('PICOP',3,4),('ES',1,2),('ECO',7,8)])
-          Container(width:(box.maxWidth-8*(cols-1))/cols,padding:const EdgeInsets.all(10),
-            decoration:BoxDecoration(color:const Color(0xffeef2f6),borderRadius:BorderRadius.circular(8)),
-            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(role.$1,style:const TextStyle(color:Color(0xff785212),fontWeight:FontWeight.w800,fontSize:14)),
-              Text(contactValue('0:${role.$2}'),style:const TextStyle(fontWeight:FontWeight.w600)),
-              Text(contactValue('0:${role.$3}')),
-            ])),
-      ]);
-    }),
-  ]);
+  Widget contactColumn(String title,List<String> values,{bool divider=false}) => Container(
+    padding:const EdgeInsets.all(8),
+    decoration:BoxDecoration(border:divider?const Border(left:BorderSide(color:Color(0xffc49a40))):null),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(title,style:const TextStyle(color:Color(0xff805b16),fontWeight:FontWeight.w900,fontSize:15)),
+      const SizedBox(height:6),
+      ...values.map((value)=>Padding(padding:const EdgeInsets.only(bottom:4),child:Text(value,style:const TextStyle(color:Colors.black,fontSize:13)))),
+    ]),
+  );
+  Widget premiumBriefingHeader(String kind) => Container(
+    width:double.infinity,
+    padding:const EdgeInsets.all(18),
+    decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xffb48839),width:2),borderRadius:BorderRadius.circular(20)),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.center,children:[
+      if(companyLogo!=null && File(companyLogo!).existsSync()) Image.file(File(companyLogo!),height:90,fit:BoxFit.contain) else const Text('COSS BRIEF PRO',style:TextStyle(color:Color(0xff795417),fontSize:25,fontWeight:FontWeight.w900,letterSpacing:2)),
+      if(companyName.isNotEmpty) Text(companyName,style:const TextStyle(color:Colors.black,fontSize:26,fontWeight:FontWeight.w900)),
+      const Divider(color:Color(0xffb48839),thickness:2),
+      Text(kind,style:const TextStyle(color:Color(0xff735019),fontSize:22,fontWeight:FontWeight.bold)),
+      const SizedBox(height:14),
+      Container(
+        decoration:BoxDecoration(border:Border.all(color:const Color(0xffb48839)),borderRadius:BorderRadius.circular(8)),
+        child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Expanded(child:contactColumn('COSS', [contactValue('0:0'), 'Tel: ${contactValue('0:6')}'])),
+          Expanded(child:contactColumn('PICOP', [contactValue('0:3'), 'Tel: ${contactValue('0:4')}'], divider:true)),
+          Expanded(child:contactColumn('ES', [contactValue('0:1'), 'Tel: ${contactValue('0:2')}'], divider:true)),
+          Expanded(child:contactColumn('ECO', [contactValue('0:7'), 'Tel: ${contactValue('0:8')}'], divider:true)),
+        ]),
+      ),
+      const SizedBox(height:10),
+      Text('ELR: ${contactValue('1:0')}   |   Location: ${contactValue('1:3')}',style:const TextStyle(color:Colors.black87)),
+    ]),
+  );
   Future<void> sendEmergencyText() async {
     if (widget.trainingExample) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Emergency texting is disabled for training examples.')));
@@ -1362,62 +1312,86 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open text messaging. Use your phone messaging app.')));
     }
   }
-  Widget ssowpReminder()=>Container(width:double.infinity,margin:const EdgeInsets.symmetric(vertical:12),padding:const EdgeInsets.all(14),
-    decoration:BoxDecoration(color:const Color(0xffffeaba),borderRadius:BorderRadius.circular(12)),
-    child:const Text('Check every detail against your SSOWP and the current site arrangements.',style:TextStyle(color:Color(0xff372508),fontWeight:FontWeight.w700,height:1.4)));
-  Widget buildPreview()=>Column(children:[
+  Widget ssowpReminder()=>Container(width:double.infinity,margin:const EdgeInsets.symmetric(vertical:12),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:const Color(0xffffeaba),borderRadius:BorderRadius.circular(8)),child:const Text('(Please check all details are correct with your SSOWP.)',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold,fontSize:16)));
+  Widget buildPreview(){
+    final sections=briefSections(notes,{
+      ...crossed,
+      if((notes['extra:0:0']??'').trim().isEmpty)'0:0',
+      if((notes['1:4']??'').trim().isNotEmpty)'1:4',
+    });
+    return Column(children:[
     Padding(padding:const EdgeInsets.fromLTRB(12,4,12,0),child:startTimePanel()),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
-    premiumBriefingHeader('COSS safety briefing'),
+    premiumBriefingHeader('COSS SAFETY BRIEFING'),
+    OutlinedButton.icon(onPressed:editBranding,icon:const Icon(Icons.business),label:const Text('Optional company letterhead')),
+    const Text('COSS SAFETY BRIEFING – DRAFT',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+    const SizedBox(height:8),
+    const Text('Demonstration / draft only. Check all details against the approved briefing and current site arrangements. Not authority to work.',style:TextStyle(color:Colors.amber)),
     const SizedBox(height:12),
-    Text(widget.trainingExample?'TRAINING EXAMPLE  ·  DRAFT':'DEMONSTRATION  ·  DRAFT',style:const TextStyle(color:Color(0xffffd580),letterSpacing:1.4,fontWeight:FontWeight.w800)),
-    const Text('Check this draft against the approved briefing and current site arrangements. It does not authorise work.',style:TextStyle(height:1.45)),
-    const SizedBox(height:10),
-    OutlinedButton.icon(onPressed:editBranding,icon:const Icon(Icons.business),label:const Text('Edit company letterhead')),
+    if(widget.trainingExample) const Text('EXAMPLE BRIEFING',style:TextStyle(color:Colors.amber,fontWeight:FontWeight.bold)),
+    FilledButton.icon(onPressed:archiveBriefing,icon:const Icon(Icons.save),label:const Text('SAVE BRIEFING')),
     const SizedBox(height:8),
     FilledButton.icon(
-      onPressed:widget.trainingExample?null:sendEmergencyText,
-      style:FilledButton.styleFrom(backgroundColor:const Color(0xff9d3037),foregroundColor:Colors.white),
-      icon:const Icon(Icons.sms_outlined),
-      label:Text(widget.trainingExample?'Emergency text disabled in training':'Prepare emergency text'),
+      onPressed:sendEmergencyText,
+      style:FilledButton.styleFrom(backgroundColor: emergencySendRecords.isEmpty ? Colors.orange : Colors.green,foregroundColor:Colors.white),
+      icon:Icon(emergencySendRecords.isEmpty ? Icons.notifications_active : Icons.check_circle),
+      label:Text(emergencySendRecords.isEmpty ? 'SEND EMERGENCY TEXT — PENDING' : 'SEND EMERGENCY TEXT — RECORDED'),
     ),
     FutureBuilder<List<EmergencySendRecord>>(
       future:EmergencySendLog.load(emergencyBriefingId),
       builder:(context,snapshot)=>EmergencySendHistory(records:snapshot.data ?? emergencySendRecords),
     ),
     const SizedBox(height:8),
-    OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BriefingRecipientsPage())),icon:const Icon(Icons.contacts_outlined),label:const Text('Recipients and emergency numbers')),
+    OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BriefingRecipientsPage())),icon:const Icon(Icons.contacts),label:const Text('SAVED RECIPIENTS & EMERGENCY NUMBERS')),
     const SizedBox(height:8),
-    FilledButton.icon(onPressed:enhanceBriefing,icon:const Icon(Icons.auto_awesome),label:const Text('Generate smart briefing')),
+    FilledButton.icon(onPressed:enhanceBriefing,style:FilledButton.styleFrom(backgroundColor:Colors.amber,foregroundColor:Colors.black),icon:const Icon(Icons.auto_awesome),label:const Text('GENERATE SMART BRIEFING')),
     const SizedBox(height:18),
-    writtenSections(notes,crossed,live:true),
+    Container(color:Colors.white,padding:const EdgeInsets.all(18),child:DefaultTextStyle(style:const TextStyle(color:Color(0xff172330),fontSize:16,height:1.5),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(introduction),
+    if(!crossed.contains('1:4') && (notes['1:4']??'').trim().isNotEmpty)...[
+      const SizedBox(height:16),
+      const Text('Nature of Work',style:TextStyle(color:Colors.black,backgroundColor:Color(0xfff6e7c9),fontSize:18,fontWeight:FontWeight.w800)),
+      const SizedBox(height:6),
+      Text({(notes['1:4']??'').trim(),(notes['extra:1:4']??'').trim()}.where((v)=>v.isNotEmpty).join(' — ')),
+    ],
+    ...List.generate(headings.length,(i){
+      final active=sections[headings[i]]?.map(recordedLine).toList() ?? <String>[];
+      if(active.isEmpty)return const SizedBox.shrink();
+      return Padding(padding:const EdgeInsets.only(top:16),child:Column(
+        crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(headings[i],style:const TextStyle(color:Colors.black,backgroundColor:Color(0xfff6e7c9),fontSize:18,fontWeight:FontWeight.w800)),
+          const SizedBox(height:6),
+          Text(active.join('  •  ')),
+        ]));
+    }),
+    const SizedBox(height:24),
+    ]))),
     if(!widget.trainingExample) diagramPanel(),
+    const SizedBox(height:28),
+    const Text('Final briefing confirmation',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),
+    const Text('Before we start, check that you have the tools, equipment and materials you need for this job.'),
+    const SizedBox(height:12),
+    const Text('If anything is unclear, please ask me now. If conditions change or a problem arises during the work, speak to me before continuing.'),
+    const SizedBox(height:12),
+    const Text(question),
     const SizedBox(height:18),
-    paper(const [
-      Text('Before work starts',style:TextStyle(fontSize:21,fontWeight:FontWeight.w800)),
-      SizedBox(height:10),
-      Text(closing),
-      SizedBox(height:12),
-      Text(question,style:TextStyle(fontWeight:FontWeight.w700)),
-      SizedBox(height:12),
-      Text(hold,style:TextStyle(color:Color(0xff8a252d),fontWeight:FontWeight.w700)),
-    ]),
+    const Text(hold,style:TextStyle(color:Colors.amber)),
     ssowpReminder(),
     const SizedBox(height:24),
-    const Text('Check understanding',style:TextStyle(color:Color(0xffe9c77c),fontSize:22,fontWeight:FontWeight.w800)),
+    const Text('Safety Questions & Understanding',style:TextStyle(
+      color:Color(0xfff0cd87),fontSize:22,fontWeight:FontWeight.w900)),
     const SizedBox(height:8),
-    const Text('Ask each question before showing the recorded answer. The COSS must clarify any missing controls. This check does not authorise work.',style:TextStyle(height:1.45)),
+    const Text('Ask the team these questions based on the recorded briefing. Reveal the recorded details after they respond. Missing controls must be clarified by the COSS; this check is not authority to work.'),
     ...List<Widget>.generate(safetyQuestions.length,(i){
       final item=safetyQuestions[i];
       return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Question ${i+1}',style:const TextStyle(color:Color(0xffedc77e),fontWeight:FontWeight.w700)),
-          const SizedBox(height:6),
-          Text(item.question,style:const TextStyle(fontSize:17,height:1.4,fontWeight:FontWeight.w600)),
+          Text('Question ${i+1}: ${item.question}',style:const TextStyle(fontWeight:FontWeight.bold)),
           TextButton.icon(
             onPressed:()=>showSafetyAnswer(i),
             icon:const Icon(Icons.visibility),
-            label:const Text('Show answer · COSS only'),
+            label:const Text('REVEAL ANSWER — COSS ONLY'),
           ),
           Wrap(spacing:8,children:[
             OutlinedButton(onPressed:()=>setState((){safetyUnderstood.add(i);safetyNeedsReview.remove(i);}),child:const Text('Understanding confirmed')),
@@ -1433,6 +1407,7 @@ class _BriefingHomeState extends State<BriefingHome> with WidgetsBindingObserver
     if(safetyUnderstood.length!=safetyQuestions.length) const Text('Understanding checks outstanding. Address any misunderstanding before work starts.',style:TextStyle(color:Colors.amber)),
     ])),
   ]);
+  }
 }
 
 

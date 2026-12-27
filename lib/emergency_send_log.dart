@@ -36,20 +36,19 @@ class EmergencySendLog {
 class EmergencySendHistory extends StatelessWidget {
   final List<EmergencySendRecord> records;
   const EmergencySendHistory({super.key, required this.records});
-  @override Widget build(BuildContext context) => Card(child:Padding(
-    padding:const EdgeInsets.all(14),child:Column(
+  @override Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Emergency text history', style: TextStyle(fontWeight: FontWeight.bold)),
-      if (records.isEmpty) const Text('No messages marked as sent.'),
+      const Text('Emergency message record', style: TextStyle(fontWeight: FontWeight.bold)),
+      if (records.isEmpty) const Text('No SMS hand-off confirmed yet.'),
       for (final r in records) ListTile(
-        contentPadding:EdgeInsets.zero,
-        leading:const Icon(Icons.sms_outlined,color:Color(0xffedc77e)),
+        dense: true,
+        leading: const Icon(Icons.check_circle_outline, color: Colors.green),
         title: Text(r.name),
-        subtitle: Text('${r.phone}  ·  ${_stamp(r.confirmedAt)}\nMarked as sent. Delivery unverified.'),
+        subtitle: Text('${r.phone}  •  ${_stamp(r.confirmedAt)}\nOperator-confirmed SMS hand-off (delivery not verified)'),
         isThreeLine: true,
       ),
     ],
-  )));
+  );
   static String _stamp(DateTime d) =>
     '${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year} '
     '${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}';
