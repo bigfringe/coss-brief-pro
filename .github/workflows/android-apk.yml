@@ -28,6 +28,8 @@ jobs:
         run: rm -f test/widget_test.dart
       - name: Analyze
         run: flutter analyze
+      - name: Check written briefing details
+        run: flutter test test/brief_sections_test.dart
       - name: Build debug APK
         run: flutter build apk --debug
       - name: Verify APK exists
